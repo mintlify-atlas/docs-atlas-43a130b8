@@ -1,0 +1,182 @@
+---
+title: "Block and Manage Iframes with iframemanager"
+description: "Use the iframemanager companion plugin alongside CookieConsent to block embedded YouTube, Vimeo, and other iframes until the user grants consent."
+---
+
+[iframemanager](https://github.com/orestbida/iframemanager) is a companion plugin for CookieConsent that replaces embedded iframes with a placeholder until the user consents to the relevant cookie category. When the user accepts, the plugin swaps the placeholder back for the original iframe. The two plugins communicate bidirectionally — iframemanager notifies CookieConsent when a user clicks "Accept" on an iframe placeholder, and CookieConsent notifies iframemanager when consent is granted or revoked through the preferences modal.
+
+## How the integration works
+
+The connection between the two plugins runs in both directions:
+
+- **iframemanager → CookieConsent**: When a user clicks an accept button on an iframe placeholder, iframemanager calls `CookieConsent.acceptService()` to update the stored consent.
+- **CookieConsent → iframemanager**: When consent changes through the CookieConsent preferences modal, the `onAccept` and `onReject` service callbacks call `im.acceptService()` and `im.rejectService()` to show or hide the iframes.
+
+## Setup
+
+<Steps>
+  <Step title="Install iframemanager">
+    Load iframemanager from a CDN or install it via npm. It must be loaded before your CookieConsent configuration script.
+
+    ```html
+    <!-- Load iframemanager -->
+    <script defer src="https://cdn.jsdelivr.net/gh/orestbida/iframemanager@1.2.0/dist/iframemanager.js"></script>
+
+    <!-- Load CookieConsent -->
+    <script type="module" src="cookieconsent-config.js"></script>
+    ```
+
+    Or via npm:
+
+    ```bash
+    npm install iframemanager
+    ```
+  </Step>
+
+  <Step title="Mark your iframes in HTML">
+    Replace the `src` attribute on your `<iframe>` elements with `data-src`, and add a `data-service` attribute matching the service name you configure in iframemanager.
+
+    ```html
+    <!-- YouTube embed — blocked until consent -->
+    <div class="im-block" data-service="youtube">
+        <iframe
+            data-src="https://www.youtube.com/embed/VIDEO_ID"
+            allowfullscreen>
+        </iframe>
+    </div>
+
+    <!-- Vimeo embed — blocked until consent -->
+    <div class="im-block" data-service="vimeo">
+        <iframe
+            data-src="https://player.vimeo.com/video/VIDEO_ID"
+            allowfullscreen>
+        </iframe>
+    </div>
+    ```
+  </Step>
+
+  <Step title="Configure iframemanager and connect it to CookieConsent">
+    Initialize iframemanager with an `onChange` callback that calls `CookieConsent.acceptService()` when the user clicks accept on a placeholder. This keeps CookieConsent's stored consent in sync.
+
+    ```javascript
+    const im = iframemanager();
+
+    im.run({
+        onChange: ({ changedServices, eventSource }) => {
+            // Only sync when the user clicked an accept button on an iframe placeholder
+            if (eventSource.type === 'click') {
+                const servicesToAccept = [
+                    ...CookieConsent.getUserPreferences().acceptedServices['analytics'],
+                    ...changedServices
+                ];
+
+                CookieConsent.acceptService(servicesToAccept, 'analytics');
+            }
+        },
+
+        services: {
+            youtube: {
+                embedUrl: 'https://www.youtube-nocookie.com/embed/{data-id}',
+                thumbnailUrl: 'https://i3.ytimg.com/vi/{data-id}/hqdefault.jpg',
+                iframe: {
+                    allow: 'accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share'
+                },
+                languages: {
+                    en: {
+                        notice: 'This content is hosted by YouTube. By showing it, you accept their <a rel="noreferrer noopener" href="https://www.youtube.com/t/terms">Terms of Service</a> and <a rel="noreferrer noopener" href="https://policies.google.com/privacy">Privacy Policy</a>.',
+                        loadBtn: 'Load video',
+                        loadAllBtn: 'Don\'t ask again'
+                    }
+                }
+            },
+
+            vimeo: {
+                embedUrl: 'https://player.vimeo.com/video/{data-id}',
+                languages: {
+                    en: {
+                        notice: 'This content is hosted by Vimeo. By showing it, you accept their <a rel="noreferrer noopener" href="https://vimeo.com/terms">Terms of Service</a> and <a rel="noreferrer noopener" href="https://vimeo.com/privacy">Privacy Policy</a>.',
+                        loadBtn: 'Load video',
+                        loadAllBtn: 'Don\'t ask again'
+                    }
+                }
+            }
+        }
+    });
+    ```
+
+    <Note>
+    The `onChange` callback with `eventSource.type === 'click'` check is available in iframemanager v1.2.0 and later.
+    </Note>
+  </Step>
+
+  <Step title="Configure CookieConsent to control iframemanager">
+    In your `CookieConsent.run()` config, define services for each iframe provider inside the relevant category. The `onAccept` and `onReject` callbacks call iframemanager's API to show or hide iframes when the user changes their preferences through the CookieConsent modal.
+
+    ```javascript
+    CookieConsent.run({
+        categories: {
+            necessary: {
+                enabled: true,
+                readOnly: true
+            },
+            analytics: {
+                services: {
+                    youtube: {
+                        label: 'Youtube Embed',
+                        onAccept: () => im.acceptService('youtube'),
+                        onReject: () => im.rejectService('youtube')
+                    },
+                    vimeo: {
+                        label: 'Vimeo Embed',
+                        onAccept: () => im.acceptService('vimeo'),
+                        onReject: () => im.rejectService('vimeo')
+                    }
+                }
+            }
+        },
+
+        language: {
+            default: 'en',
+            translations: {
+                en: {
+                    consentModal: {
+                        title: 'We use cookies',
+                        description: 'We use cookies and embedded content from third-party providers.',
+                        acceptAllBtn: 'Accept all',
+                        acceptNecessaryBtn: 'Reject all',
+                        showPreferencesBtn: 'Manage preferences'
+                    },
+                    preferencesModal: {
+                        title: 'Cookie preferences',
+                        acceptAllBtn: 'Accept all',
+                        acceptNecessaryBtn: 'Reject all',
+                        savePreferencesBtn: 'Save preferences',
+                        closeIconLabel: 'Close',
+                        sections: [
+                            {
+                                title: 'Strictly necessary',
+                                description: 'Required for the website to function.',
+                                linkedCategory: 'necessary'
+                            },
+                            {
+                                title: 'Analytics and embedded content',
+                                description: 'Used to show embedded videos from YouTube and Vimeo.',
+                                linkedCategory: 'analytics'
+                            }
+                        ]
+                    }
+                }
+            }
+        }
+    });
+    ```
+  </Step>
+</Steps>
+
+<Tip>
+This example places YouTube and Vimeo under an `analytics` category, but you can use any category name that fits your consent structure. Make sure the category name matches between the iframemanager `onChange` callback and the CookieConsent `categories` config.
+</Tip>
+
+## Further reading
+
+For a full list of iframemanager configuration options, service settings, and HTML placeholder customization, see the [iframemanager repository](https://github.com/orestbida/iframemanager) on GitHub.

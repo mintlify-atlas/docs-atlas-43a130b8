@@ -1,0 +1,221 @@
+---
+title: "Callbacks and Events: React to Consent Changes"
+description: "Use CookieConsent callbacks and window custom events to react to user consent actions, preference changes, and modal lifecycle events."
+---
+
+CookieConsent exposes six lifecycle hooks that let you integrate with any analytics system, toggle features based on consent, or track modal interactions. Each hook is available both as a callback in the `CookieConsent.run()` config and as a `window` custom event — use whichever pattern fits your architecture. The callback approach keeps everything in one place; the event listener approach works well when you need to react to consent from code that runs independently of your CookieConsent initialization.
+
+<AccordionGroup>
+  <Accordion title="onFirstConsent">
+    Fires exactly once — the very first time the user accepts or rejects cookies. It does not fire on subsequent page loads.
+
+    Use this callback to record an initial consent event in your analytics or logging system.
+
+    **Callback parameter:** `{ cookie: CookieValue }`
+
+    <CodeGroup>
+
+    ```javascript Callback
+    CookieConsent.run({
+        onFirstConsent: ({ cookie }) => {
+            // cookie.categories — accepted categories
+            // cookie.consentId  — unique user identifier
+            // cookie.consentTimestamp — ISO timestamp
+            console.log('First consent recorded:', cookie.consentId);
+        }
+    });
+    ```
+
+    ```javascript Event listener
+    window.addEventListener('cc:onFirstConsent', ({ detail }) => {
+        // detail.cookie
+        console.log('First consent recorded:', detail.cookie.consentId);
+    });
+    ```
+
+    </CodeGroup>
+  </Accordion>
+
+  <Accordion title="onConsent">
+    Fires on the user's first consent action **and** on every subsequent page load where valid consent already exists. This is the primary hook for initializing services based on consent state.
+
+    **Callback parameter:** `{ cookie: CookieValue }`
+
+    <CodeGroup>
+
+    ```javascript Callback
+    CookieConsent.run({
+        onConsent: ({ cookie }) => {
+            if (CookieConsent.acceptedCategory('analytics')) {
+                // Initialize analytics
+            }
+
+            if (CookieConsent.acceptedService('Google Analytics', 'analytics')) {
+                // Initialize Google Analytics specifically
+            }
+        }
+    });
+    ```
+
+    ```javascript Event listener
+    window.addEventListener('cc:onConsent', ({ detail }) => {
+        // detail.cookie
+        if (CookieConsent.acceptedCategory('analytics')) {
+            // Initialize analytics
+        }
+    });
+    ```
+
+    </CodeGroup>
+
+    <Note>
+    `onConsent` fires on every page load once consent is stored, making it the right place to initialize scripts that need to run on returning visitors — not just first-time visitors.
+    </Note>
+  </Accordion>
+
+  <Accordion title="onChange">
+    Fires when the user modifies their preferences **after** consent has already been expressed. It provides the exact set of categories and services whose state changed, so you can respond precisely without re-checking everything.
+
+    **Callback parameter:** `{ cookie: CookieValue, changedCategories: string[], changedServices: { [category: string]: string[] } }`
+
+    <CodeGroup>
+
+    ```javascript Callback
+    CookieConsent.run({
+        onChange: ({ cookie, changedCategories, changedServices }) => {
+            if (changedCategories.includes('analytics')) {
+
+                if (CookieConsent.acceptedCategory('analytics')) {
+                    // Analytics was just enabled
+                } else {
+                    // Analytics was just disabled
+                }
+
+                if (changedServices['analytics'].includes('Google Analytics')) {
+                    if (CookieConsent.acceptedService('Google Analytics', 'analytics')) {
+                        // Google Analytics was just enabled
+                    } else {
+                        // Google Analytics was just disabled
+                    }
+                }
+            }
+        }
+    });
+    ```
+
+    ```javascript Event listener
+    window.addEventListener('cc:onChange', ({ detail }) => {
+        // detail.cookie
+        // detail.changedCategories
+        // detail.changedServices
+        console.log('Changed categories:', detail.changedCategories);
+    });
+    ```
+
+    </CodeGroup>
+
+    <Warning>
+    `onChange` only fires when consent has **already** been expressed. It does not fire on a user's first interaction — use `onFirstConsent` or `onConsent` for that.
+    </Warning>
+  </Accordion>
+
+  <Accordion title="onModalShow">
+    Fires when a modal becomes visible. The `modalName` parameter identifies which modal was shown: `'consentModal'` or `'preferencesModal'`.
+
+    **Callback parameter:** `{ modalName: 'consentModal' | 'preferencesModal' }`
+
+    <CodeGroup>
+
+    ```javascript Callback
+    CookieConsent.run({
+        onModalShow: ({ modalName }) => {
+            console.log('Modal shown:', modalName);
+
+            if (modalName === 'consentModal') {
+                // Consent banner is now visible
+            }
+        }
+    });
+    ```
+
+    ```javascript Event listener
+    window.addEventListener('cc:onModalShow', ({ detail }) => {
+        // detail.modalName
+        console.log('Modal shown:', detail.modalName);
+    });
+    ```
+
+    </CodeGroup>
+  </Accordion>
+
+  <Accordion title="onModalHide">
+    Fires when a modal is dismissed or hidden. Use this to restore page state if you disabled interaction while the modal was open.
+
+    **Callback parameter:** `{ modalName: 'consentModal' | 'preferencesModal' }`
+
+    <CodeGroup>
+
+    ```javascript Callback
+    CookieConsent.run({
+        onModalHide: ({ modalName }) => {
+            console.log('Modal hidden:', modalName);
+        }
+    });
+    ```
+
+    ```javascript Event listener
+    window.addEventListener('cc:onModalHide', ({ detail }) => {
+        // detail.modalName
+        console.log('Modal hidden:', detail.modalName);
+    });
+    ```
+
+    </CodeGroup>
+  </Accordion>
+
+  <Accordion title="onModalReady">
+    Fires when a modal is created and appended to the DOM for the first time. The `modal` parameter is a reference to the actual `HTMLElement`. Use this to apply custom attributes, aria labels, or third-party integrations that need direct DOM access.
+
+    **Callback parameter:** `{ modalName: 'consentModal' | 'preferencesModal', modal: HTMLElement }`
+
+    <CodeGroup>
+
+    ```javascript Callback
+    CookieConsent.run({
+        onModalReady: ({ modalName, modal }) => {
+            console.log('Modal ready:', modalName);
+            // modal is the HTMLElement — safe to query-select inside it
+        }
+    });
+    ```
+
+    ```javascript Event listener
+    window.addEventListener('cc:onModalReady', ({ detail }) => {
+        // detail.modalName
+        // detail.modal — the HTMLElement
+        console.log('Modal element:', detail.modal);
+    });
+    ```
+
+    </CodeGroup>
+
+    <Note>
+    `onModalReady` fires once per modal, not on every show. If `lazyHtmlGeneration` is enabled (the default), the modal is only created the first time it needs to be displayed.
+    </Note>
+  </Accordion>
+</AccordionGroup>
+
+## The CookieValue object
+
+Several callbacks receive a `cookie` object. Its fields are:
+
+| Field | Type | Description |
+|-------|------|-------------|
+| `categories` | `string[]` | All accepted categories |
+| `revision` | `number` | The revision number at time of consent |
+| `data` | `any` | Custom data stored via `setCookieData()` |
+| `consentId` | `string` | Unique UUIDv4 identifying this user's consent |
+| `consentTimestamp` | `string` | ISO timestamp of first consent |
+| `lastConsentTimestamp` | `string` | ISO timestamp of most recent update |
+| `languageCode` | `string` | Language active at time of consent |
+| `services` | `{ [category: string]: string[] }` | Accepted services per category |

@@ -1,0 +1,449 @@
+---
+title: "CookieConsentConfig: Full Configuration Reference"
+description: "All configuration options for CookieConsent.run() — mode, autoShow, categories, language, revision, manageScriptTags, callbacks, and more."
+---
+
+`CookieConsent.run()` accepts a single configuration object that controls every aspect of the plugin — from consent mode and cookie settings to modal layout and callback hooks. The two required fields are `categories` and `language`; everything else ships with a sensible default.
+
+## Full working example
+
+```javascript
+import * as CookieConsent from 'vanilla-cookieconsent';
+
+CookieConsent.run({
+    // Required
+    categories: {
+        necessary: {
+            readOnly: true,
+            enabled: true
+        },
+        analytics: {
+            enabled: false,
+            autoClear: {
+                cookies: [{ name: /^(_ga|_gid)/ }]
+            },
+            services: {
+                ga: {
+                    label: 'Google Analytics',
+                    onAccept: () => { /* enable GA */ },
+                    onReject: () => { /* disable GA */ },
+                    cookies: [{ name: /^(_ga|_gid)/ }]
+                }
+            }
+        }
+    },
+    language: {
+        default: 'en',
+        translations: {
+            en: {
+                consentModal: {
+                    title: 'We use cookies',
+                    description: 'We use cookies to improve your experience.',
+                    acceptAllBtn: 'Accept all',
+                    acceptNecessaryBtn: 'Accept necessary',
+                    showPreferencesBtn: 'Manage preferences'
+                },
+                preferencesModal: {
+                    title: 'Cookie preferences',
+                    acceptAllBtn: 'Accept all',
+                    acceptNecessaryBtn: 'Accept necessary only',
+                    savePreferencesBtn: 'Save preferences',
+                    closeIconLabel: 'Close modal',
+                    sections: [
+                        {
+                            title: 'Strictly Necessary',
+                            description: 'These cookies are essential.',
+                            linkedCategory: 'necessary'
+                        },
+                        {
+                            title: 'Analytics',
+                            description: 'Help us understand how visitors use the site.',
+                            linkedCategory: 'analytics'
+                        }
+                    ]
+                }
+            }
+        }
+    },
+
+    // Optional
+    mode: 'opt-in',
+    autoShow: true,
+    revision: 0,
+    manageScriptTags: true,
+    autoClearCookies: true,
+    disablePageInteraction: false,
+    hideFromBots: true,
+    lazyHtmlGeneration: true,
+
+    cookie: {
+        name: 'cc_cookie',
+        expiresAfterDays: 182
+    },
+
+    guiOptions: {
+        consentModal: {
+            layout: 'box',
+            position: 'bottom right',
+            flipButtons: false,
+            equalWeightButtons: true
+        },
+        preferencesModal: {
+            layout: 'box',
+            position: 'right'
+        }
+    },
+
+    onFirstConsent: ({ cookie }) => {
+        console.log('First consent given', cookie);
+    },
+    onConsent: ({ cookie }) => {
+        console.log('Consent valid on page load', cookie);
+    },
+    onChange: ({ cookie, changedCategories, changedServices }) => {
+        console.log('Preferences changed', changedCategories);
+    }
+});
+```
+
+---
+
+## Top-level fields
+
+<ParamField body="categories" type="{ [key: string]: Category }" required>
+  Defines the consent categories your site uses. Each key is an arbitrary category name (e.g. `'analytics'`, `'marketing'`). At minimum, declare the categories you reference in your `<script data-category="">` tags.
+
+  <Expandable title="Category properties">
+    <ResponseField name="enabled" type="boolean" default="false">
+      Mark the category as enabled by default. In `opt-out` mode, a category with `enabled: true` is treated as accepted before the user provides explicit consent.
+    </ResponseField>
+
+    <ResponseField name="readOnly" type="boolean" default="false">
+      Treat the category as necessary — the user cannot disable it. Use this for strictly necessary cookies that require no consent.
+    </ResponseField>
+
+    <ResponseField name="services" type="{ [key: string]: Service }">
+      Individually toggleable services within the category. Each key is the service identifier displayed in the preferences modal.
+
+      <Expandable title="Service properties">
+        <ResponseField name="label" type="string">
+          Human-readable label shown in the preferences modal. Accepts HTML markup.
+        </ResponseField>
+        <ResponseField name="onAccept" type="() => void">
+          Callback executed when the service is accepted or re-enabled.
+        </ResponseField>
+        <ResponseField name="onReject" type="() => void">
+          Callback executed when the service is rejected (only fires if it was previously accepted).
+        </ResponseField>
+        <ResponseField name="cookies" type="CookieItem[]">
+          Cookies to erase when this service is rejected. Uses the same `CookieItem` shape as `autoClear.cookies`.
+        </ResponseField>
+      </Expandable>
+
+      <Note>If one or more services within a category are enabled, the entire category is considered accepted.</Note>
+    </ResponseField>
+
+    <ResponseField name="autoClear" type="AutoClear">
+      Describes which cookies to erase when the user rejects this category. Requires `autoClearCookies: true` at the top level (the default).
+
+      <Expandable title="AutoClear properties">
+        <ResponseField name="cookies" type="CookieItem[]" required>
+          Array of cookies to clear on rejection.
+
+          <Expandable title="CookieItem properties">
+            <ResponseField name="name" type="string | RegExp" required>
+              Exact cookie name or a regular expression matching multiple cookie names.
+            </ResponseField>
+            <ResponseField name="path" type="string">
+              Expected cookie path. Defaults to the browser's current path if omitted.
+            </ResponseField>
+            <ResponseField name="domain" type="string">
+              Expected cookie domain. Useful when installed on a subdomain and the target cookie lives on the root domain.
+            </ResponseField>
+          </Expandable>
+        </ResponseField>
+
+        <ResponseField name="reloadPage" type="boolean" default="false">
+          Reload the page after cookies are cleared. Useful when third-party scripts cache data in memory.
+        </ResponseField>
+      </Expandable>
+
+      <Warning>If the plugin runs on a subdomain, set `domain` in the `CookieItem` to your root domain when clearing cookies that were set there.</Warning>
+    </ResponseField>
+  </Expandable>
+
+  ```javascript
+  categories: {
+      necessary: {
+          readOnly: true,
+          enabled: true
+      },
+      analytics: {
+          enabled: false,
+          autoClear: {
+              cookies: [
+                  { name: /^(_ga)/ },
+                  { name: '_gid' }
+              ]
+          }
+      }
+  }
+  ```
+</ParamField>
+
+<ParamField body="language" type="object" required>
+  Configures UI language and translations. The modal content — button labels, descriptions, category titles — all lives here.
+
+  <Expandable title="Language properties">
+    <ResponseField name="default" type="string" required>
+      The fallback locale code to use when no other language can be resolved (e.g. `'en'`).
+    </ResponseField>
+
+    <ResponseField name="autoDetect" type="'document' | 'browser'">
+      Automatically determine the active language at runtime.
+      - `'document'` — reads the `lang` attribute on the `<html>` element (e.g. `<html lang="en-US">`).
+      - `'browser'` — uses `navigator.language`.
+
+      If the detected locale has no matching translation, the plugin falls back to `default`.
+    </ResponseField>
+
+    <ResponseField name="rtl" type="string | string[]">
+      One or more locale codes that should render in right-to-left layout (e.g. `'ar'` or `['ar', 'he']`).
+    </ResponseField>
+
+    <ResponseField name="translations" type="object" required>
+      A map of locale codes to translation objects. Each value can be:
+      - An inline `Translation` object
+      - A URL string pointing to a `.json` file
+      - A synchronous function returning a `Translation`
+      - An async function returning a `Promise<Translation>`
+    </ResponseField>
+  </Expandable>
+
+  <Tabs>
+    <Tab title="Inline translation">
+      ```javascript
+      language: {
+          default: 'en',
+          translations: {
+              en: {
+                  consentModal: { /* ... */ },
+                  preferencesModal: { /* ... */ }
+              }
+          }
+      }
+      ```
+    </Tab>
+    <Tab title="External JSON file">
+      ```javascript
+      language: {
+          default: 'en',
+          translations: {
+              en: '/translations/en.json'
+          }
+      }
+      ```
+    </Tab>
+    <Tab title="Async fetch">
+      ```javascript
+      language: {
+          default: 'en',
+          translations: {
+              en: async () => {
+                  const res = await fetch('/translations/en.json');
+                  return res.json();
+              }
+          }
+      }
+      ```
+    </Tab>
+    <Tab title="RTL + auto-detect">
+      ```javascript
+      language: {
+          default: 'en',
+          autoDetect: 'browser',
+          rtl: 'ar',
+          translations: {
+              en: '/translations/en.json',
+              ar: '/translations/ar.json'
+          }
+      }
+      ```
+    </Tab>
+  </Tabs>
+</ParamField>
+
+<ParamField body="mode" type="'opt-in' | 'opt-out'" default="'opt-in'">
+  Controls how scripts behave before the user has given consent.
+
+  - **`'opt-in'`** — scripts tagged with `data-category` are blocked until the user explicitly accepts the corresponding category. This is the GDPR-compliant default.
+  - **`'opt-out'`** — scripts under a category with `enabled: true` run automatically before consent is given. Once the user interacts with the consent modal, this behaviour is replaced by the user's actual preferences.
+
+  <Tip>For multi-region deployments, you can set `mode` dynamically based on the visitor's detected country — use `'opt-in'` for EU visitors and `'opt-out'` elsewhere.</Tip>
+
+  ```javascript
+  const euCountries = ['DE', 'FR', 'IT', 'ES', 'NL'];
+  const userCountry = getUserCountry(); // your own geo-detection helper
+
+  CookieConsent.run({
+      mode: euCountries.includes(userCountry) ? 'opt-in' : 'opt-out'
+  });
+  ```
+</ParamField>
+
+<ParamField body="autoShow" type="boolean" default="true">
+  Automatically show the consent modal when consent is not yet valid. Set to `false` to control the timing yourself and call `CookieConsent.show()` manually.
+
+  ```javascript
+  CookieConsent.run({ autoShow: false });
+
+  // Show the modal after a 3-second delay
+  setTimeout(() => CookieConsent.show(true), 3000);
+  ```
+</ParamField>
+
+<ParamField body="revision" type="number" default="0">
+  Enables revision management. When set to a value greater than `0`, the plugin compares it against the revision stored in the consent cookie. If they differ, consent is treated as invalid and the modal is shown again.
+
+  Set `revision: 0` (the default) to disable revision tracking entirely.
+
+  <Note>See the revision management guide for full details on incrementing revisions and showing a custom revision message to returning users.</Note>
+</ParamField>
+
+<ParamField body="manageScriptTags" type="boolean" default="true">
+  When enabled, the plugin scans the page for `<script>` tags carrying a `data-category` attribute and activates them only if the corresponding category is accepted.
+
+  ```html
+  <!-- This script runs only when the 'analytics' category is accepted -->
+  <script type="text/plain" data-category="analytics">
+      console.log('Analytics loaded');
+  </script>
+  ```
+
+  Disable this if you manage script activation entirely through the callback API (`onConsent`, `onChange`).
+</ParamField>
+
+<ParamField body="autoClearCookies" type="boolean" default="true">
+  Automatically erase cookies defined in a category's `autoClear.cookies` array when the user rejects that category. Runs on first consent and whenever preferences change.
+
+  This option is only meaningful if at least one category defines an `autoClear` block.
+</ParamField>
+
+<ParamField body="disablePageInteraction" type="boolean" default="false">
+  Creates a dark overlay over the page and prevents scrolling until the user provides consent. Useful for sites that require explicit consent before users can interact with content.
+</ParamField>
+
+<ParamField body="hideFromBots" type="boolean" default="true">
+  Stops the plugin from running when a search engine bot or crawler is detected (via `navigator.userAgent`). This prevents the modal's HTML from being indexed as page content.
+</ParamField>
+
+<ParamField body="lazyHtmlGeneration" type="boolean" default="true">
+  Defers modal markup generation until a modal is actually needed, improving Time to Interactive (TTI). When `false`, all modal HTML is generated immediately on `run()`.
+
+  Use the `onModalReady` callback to detect when a lazily generated modal has been appended to the DOM.
+</ParamField>
+
+<ParamField body="guiOptions" type="GuiOptions">
+  Controls the visual layout, position, and button styling of the consent and preferences modals.
+
+  See the [guiOptions reference](/reference/gui-options) for all available layout and position values.
+</ParamField>
+
+<ParamField body="cookie" type="CookieOptions">
+  Customizes the consent cookie — its name, domain, path, expiry, SameSite policy, and whether to use `localStorage` instead.
+
+  See the [cookie options reference](/reference/cookie-options) for all available fields and defaults.
+</ParamField>
+
+<ParamField body="root" type="string | Element | null" default="document.body">
+  The DOM element to which the plugin's container will be appended as a last child. Accepts a CSS selector string or a direct element reference.
+
+  ```javascript
+  CookieConsent.run({
+      root: '#app'  // or document.querySelector('#app')
+  });
+  ```
+</ParamField>
+
+---
+
+## Callbacks
+
+All callbacks receive a single object argument. They do not need to return a value.
+
+<ParamField body="onFirstConsent" type="({ cookie: CookieValue }) => void">
+  Fired exactly once — on the user's very first consent action. Also fires again if the revision changes and the user re-consents.
+
+  Use this to fire one-time setup logic such as sending a consent record to your analytics backend.
+
+  ```javascript
+  onFirstConsent: ({ cookie }) => {
+      fetch('/api/consent', {
+          method: 'POST',
+          body: JSON.stringify({ consentId: cookie.consentId })
+      });
+  }
+  ```
+</ParamField>
+
+<ParamField body="onConsent" type="({ cookie: CookieValue }) => void">
+  Fired on the first consent action and on every subsequent page load where consent is already valid. Use this as the primary place to activate accepted services.
+
+  ```javascript
+  onConsent: ({ cookie }) => {
+      if (CookieConsent.acceptedCategory('analytics')) {
+          initAnalytics();
+      }
+  }
+  ```
+</ParamField>
+
+<ParamField body="onChange" type="({ cookie: CookieValue, changedCategories: string[], changedServices: { [category: string]: string[] } }) => void">
+  Fired when the user updates their preferences after initial consent — for example, by toggling a category in the preferences modal.
+
+  `changedCategories` lists category names whose state changed. `changedServices` maps each changed category to its affected service names.
+
+  ```javascript
+  onChange: ({ cookie, changedCategories, changedServices }) => {
+      if (changedCategories.includes('analytics')) {
+          if (CookieConsent.acceptedCategory('analytics')) {
+              initAnalytics();
+          } else {
+              teardownAnalytics();
+          }
+      }
+  }
+  ```
+</ParamField>
+
+<ParamField body="onModalShow" type="({ modalName: 'consentModal' | 'preferencesModal' }) => void">
+  Fired when a modal becomes visible.
+
+  ```javascript
+  onModalShow: ({ modalName }) => {
+      console.log(modalName + ' is now visible');
+  }
+  ```
+</ParamField>
+
+<ParamField body="onModalHide" type="({ modalName: 'consentModal' | 'preferencesModal' }) => void">
+  Fired when a modal is hidden.
+
+  ```javascript
+  onModalHide: ({ modalName }) => {
+      console.log(modalName + ' was closed');
+  }
+  ```
+</ParamField>
+
+<ParamField body="onModalReady" type="({ modalName: 'consentModal' | 'preferencesModal', modal: HTMLElement }) => void">
+  Fired when a modal's HTML has been generated and appended to the DOM for the first time. Particularly useful when `lazyHtmlGeneration` is enabled and you need a reference to the modal element.
+
+  ```javascript
+  onModalReady: ({ modalName, modal }) => {
+      if (modalName === 'consentModal') {
+          modal.querySelector('.cm__title').style.color = 'red';
+      }
+  }
+  ```
+</ParamField>

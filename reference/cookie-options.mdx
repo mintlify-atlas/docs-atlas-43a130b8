@@ -1,0 +1,246 @@
+---
+title: "Cookie Options: Configure the Consent Cookie"
+description: "Customize the CookieConsent cookie name, domain, path, expiry, SameSite policy, and whether to use localStorage instead of a cookie."
+---
+
+By default CookieConsent stores the user's preferences in a browser cookie named `cc_cookie`. The `cookie` field in your configuration object lets you override every aspect of that cookie — its name, scope, expiry, and even the storage mechanism itself.
+
+All fields are optional. Omit any field to keep its default value.
+
+```javascript
+CookieConsent.run({
+    cookie: {
+        name: 'cc_cookie',
+        domain: location.hostname,
+        path: '/',
+        sameSite: 'Lax',
+        secure: true,
+        expiresAfterDays: 182,
+        useLocalStorage: false
+    }
+});
+```
+
+---
+
+## Cookie fields
+
+<ParamField body="name" type="string" default="'cc_cookie'">
+  The name of the browser cookie (or `localStorage` key when `useLocalStorage` is `true`).
+
+  Change this if `cc_cookie` conflicts with an existing cookie on your domain, or to match your organisation's naming conventions.
+
+  ```javascript
+  cookie: {
+      name: 'my_app_consent'
+  }
+  ```
+</ParamField>
+
+<ParamField body="domain" type="string" default="location.hostname">
+  The domain the cookie is set on. Defaults to the current hostname, resolved at runtime via `location.hostname`.
+
+  Set this explicitly to share a single consent cookie across subdomains (e.g. `'.example.com'` with a leading dot).
+
+  ```javascript
+  cookie: {
+      domain: '.example.com'  // shared across all subdomains
+  }
+  ```
+
+  <Note>This field is ignored when `useLocalStorage: true` because `localStorage` is already scoped to the exact origin.</Note>
+</ParamField>
+
+<ParamField body="path" type="string" default="'/'">
+  The URL path the cookie is scoped to. The default `'/'` makes the cookie available across the entire site.
+
+  ```javascript
+  cookie: {
+      path: '/app'  // cookie only sent for /app/* requests
+  }
+  ```
+
+  <Note>This field is ignored when `useLocalStorage: true`.</Note>
+</ParamField>
+
+<ParamField body="sameSite" type="'Lax' | 'Strict' | 'None'" default="'Lax'">
+  The [SameSite](https://developer.mozilla.org/en-US/docs/Web/HTTP/Headers/Set-Cookie/SameSite) attribute for the cookie.
+
+  - **`'Lax'`** (default) — cookie is sent with same-site requests and top-level cross-site navigations. The recommended setting for most sites.
+  - **`'Strict'`** — cookie is only sent with same-site requests. More restrictive; the consent state will not be read if a user arrives via an external link.
+  - **`'None'`** — cookie is sent in all contexts. Requires `secure: true` and an HTTPS connection.
+
+  <Note>This field is ignored when `useLocalStorage: true`.</Note>
+</ParamField>
+
+<ParamField body="secure" type="boolean" default="true">
+  Sets the [`Secure`](https://developer.mozilla.org/en-US/docs/Web/HTTP/Cookies#restrict_access_to_cookies) flag on the cookie so it is only transmitted over HTTPS.
+
+  The flag is silently omitted when the page is served over plain HTTP (e.g. during local development), so this default is safe in all environments.
+</ParamField>
+
+<ParamField body="expiresAfterDays" type="number | ((acceptType: AcceptType) => number)" default="182">
+  How many days until the consent cookie expires. Accepts either a fixed number or a function that returns a number based on how the user accepted consent.
+
+  The `acceptType` parameter passed to the function matches the value returned by `CookieConsent.getUserPreferences().acceptType`:
+  - `'all'` — the user accepted all categories.
+  - `'necessary'` — the user accepted only the necessary (read-only) categories.
+  - `'custom'` — the user made a custom selection.
+
+  <Tabs>
+    <Tab title="Fixed value">
+      ```javascript
+      cookie: {
+          expiresAfterDays: 365
+      }
+      ```
+    </Tab>
+    <Tab title="Dynamic by accept type">
+      ```javascript
+      cookie: {
+          // Full consent lasts a year; partial consent lasts 6 months
+          expiresAfterDays: (acceptType) => {
+              return acceptType === 'all' ? 365 : 182;
+          }
+      }
+      ```
+    </Tab>
+  </Tabs>
+</ParamField>
+
+<ParamField body="useLocalStorage" type="boolean" default="false">
+  Store the consent data in `localStorage` instead of a browser cookie.
+
+  When enabled:
+  - The `domain`, `path`, and `sameSite` cookie fields are ignored.
+  - An `expirationTime` timestamp (Unix milliseconds) is stored alongside the consent data and is checked on each page load. If the current time exceeds `expirationTime`, the stored consent is treated as expired and the modal is shown again.
+  - The `name` field is repurposed as the `localStorage` key.
+
+  Use this on domains where third-party cookie restrictions or browser policies cause the standard cookie to be blocked, or in contexts where cookies are not available at all (e.g. certain WebView environments).
+
+  <Warning>`localStorage` is scoped to a single origin (`protocol + hostname + port`). A consent stored on `https://www.example.com` is not accessible from `https://shop.example.com`. If you share consent across subdomains, use the standard cookie approach with a shared `domain` instead.</Warning>
+
+  ```javascript
+  cookie: {
+      useLocalStorage: true,
+      name: 'cc_consent',         // used as the localStorage key
+      expiresAfterDays: 182       // still respected; stored as expirationTime
+  }
+  ```
+</ParamField>
+
+---
+
+## CookieValue — what gets stored
+
+The consent cookie (or `localStorage` entry) contains a JSON object with the following structure. You can read it at any time via `CookieConsent.getCookie()`.
+
+```typescript
+interface CookieValue {
+    categories: string[]
+    revision: number
+    data: any
+    consentId: string
+    consentTimestamp: string
+    lastConsentTimestamp: string
+    languageCode: string
+    services: { [category: string]: string[] }
+    expirationTime: number
+}
+```
+
+<ResponseField name="categories" type="string[]">
+  Array of category keys the user has accepted (e.g. `['necessary', 'analytics']`).
+</ResponseField>
+
+<ResponseField name="revision" type="number" default="0">
+  The revision number that was active when consent was last given. Used by the revision management system to detect whether re-consent is needed.
+</ResponseField>
+
+<ResponseField name="data" type="any">
+  Arbitrary custom data you can store alongside the consent record. Set and update this with `CookieConsent.setCookieData()`.
+
+  ```javascript
+  // Store a custom value
+  CookieConsent.setCookieData({ value: { userId: 'abc123' } });
+
+  // Merge into existing data
+  CookieConsent.setCookieData({ value: { plan: 'pro' }, mode: 'update' });
+
+  // Read it back
+  const data = CookieConsent.getCookie('data');
+  ```
+</ResponseField>
+
+<ResponseField name="consentId" type="string">
+  A UUID v4 string that uniquely identifies this user's consent record. Generated automatically on first consent. Useful as a consent receipt identifier when logging to your backend.
+</ResponseField>
+
+<ResponseField name="consentTimestamp" type="string">
+  ISO 8601 timestamp of the user's first consent action. Never updated on subsequent changes.
+</ResponseField>
+
+<ResponseField name="lastConsentTimestamp" type="string">
+  ISO 8601 timestamp of the most recent consent update. Updated every time the user saves their preferences.
+</ResponseField>
+
+<ResponseField name="languageCode" type="string">
+  The locale code that was active when consent was last given (e.g. `'en'`, `'de'`).
+</ResponseField>
+
+<ResponseField name="services" type="{ [category: string]: string[] }">
+  Maps each accepted category to the list of accepted service keys within it.
+
+  ```json
+  {
+      "analytics": ["ga", "hotjar"],
+      "marketing": []
+  }
+  ```
+</ResponseField>
+
+<ResponseField name="expirationTime" type="number">
+  Unix timestamp (milliseconds) indicating when the stored consent expires. Only written and checked when `useLocalStorage: true`. When the current time exceeds this value, consent is invalidated and the modal is shown again.
+</ResponseField>
+
+---
+
+## Examples
+
+### Basic cookie customization
+
+```javascript
+CookieConsent.run({
+    cookie: {
+        name: 'my_consent',
+        domain: '.example.com',
+        expiresAfterDays: 365
+    }
+});
+```
+
+### Dynamic expiry based on accept type
+
+```javascript
+CookieConsent.run({
+    cookie: {
+        expiresAfterDays: (acceptType) => {
+            if (acceptType === 'all') return 365;
+            if (acceptType === 'necessary') return 30;
+            return 182;  // custom selection
+        }
+    }
+});
+```
+
+### Using localStorage instead of a cookie
+
+```javascript
+CookieConsent.run({
+    cookie: {
+        useLocalStorage: true,
+        name: 'cc_consent',
+        expiresAfterDays: 182
+    }
+});
+```

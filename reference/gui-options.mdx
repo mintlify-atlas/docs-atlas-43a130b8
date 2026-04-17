@@ -1,0 +1,212 @@
+---
+title: "guiOptions: Modal Layout and Position Reference"
+description: "Configure consent and preferences modal layouts, positions, button order, and equal-weight styling using the guiOptions configuration object."
+---
+
+The `guiOptions` configuration object controls the visual presentation of the two CookieConsent modals — the initial consent modal and the preferences panel. You can choose from several layouts, control where each modal appears on screen, reorder the action buttons, and ensure buttons have equal visual weight for GDPR-compliant UI patterns.
+
+```javascript
+CookieConsent.run({
+    guiOptions: {
+        consentModal: {
+            layout: 'box',
+            position: 'bottom right',
+            flipButtons: false,
+            equalWeightButtons: true
+        },
+        preferencesModal: {
+            layout: 'box',
+            position: 'right',
+            flipButtons: false,
+            equalWeightButtons: true
+        }
+    }
+});
+```
+
+---
+
+## consentModal
+
+<ParamField body="guiOptions.consentModal.layout" type="ConsentModalLayout" default="'box'">
+  The overall shape and structure of the consent modal. Combine a base layout name with an optional variant separated by a space.
+
+  | Value | Description |
+  |---|---|
+  | `'box'` | Compact rectangular card anchored to a corner of the viewport. The default. |
+  | `'box wide'` | Same as `'box'` but stretches to a wider maximum width. |
+  | `'box inline'` | Box card rendered inline within the page flow rather than as an overlay. |
+  | `'cloud'` | Floating rounded card that hovers above the page. |
+  | `'cloud inline'` | Cloud card rendered inline within the page flow. |
+  | `'bar'` | Full-width horizontal banner spanning the top or bottom of the viewport. |
+  | `'bar inline'` | Bar banner rendered inline within the page flow. |
+
+  <Note>The `closeIconLabel` translation field (which generates a close/reject icon button) is only visible in `box` layouts.</Note>
+</ParamField>
+
+<ParamField body="guiOptions.consentModal.position" type="ConsentModalPosition" default="'bottom right'">
+  Where the consent modal is anchored in the viewport. Specify a vertical position, a horizontal position, or both separated by a space.
+
+  Available vertical values: `top`, `middle`, `bottom`
+
+  Available horizontal values: `left`, `center`, `right`
+
+  | Layout family | Supported positions |
+  |---|---|
+  | `box`, `box wide`, `box inline` | `top left`, `top center`, `top right`, `middle left`, `middle center`, `middle right`, `bottom left`, `bottom center`, `bottom right` |
+  | `cloud`, `cloud inline` | `top left`, `top center`, `top right`, `middle left`, `middle center`, `middle right`, `bottom left`, `bottom center`, `bottom right` |
+  | `bar`, `bar inline` | `top`, `bottom` (no horizontal axis) |
+
+  <Warning>Bar layouts do not support a horizontal position component. Setting `position: 'bottom right'` for a bar layout will have no effect on horizontal placement.</Warning>
+</ParamField>
+
+<ParamField body="guiOptions.consentModal.flipButtons" type="boolean" default="false">
+  Reverses the order of the consent modal's action buttons. By default the primary accept button appears first; enabling `flipButtons` moves the reject/necessary-only button to the leading position.
+
+  Useful when you want to discourage full acceptance by placing the reject option more prominently.
+</ParamField>
+
+<ParamField body="guiOptions.consentModal.equalWeightButtons" type="boolean" default="true">
+  Renders the "Accept all" and "Accept necessary" buttons with identical visual weight (same size, same style). This is the GDPR-recommended approach — both choices must be equally easy to make.
+
+  Set to `false` to render a visually prominent primary button alongside a more subdued secondary button.
+
+  <Tip>Keep `equalWeightButtons: true` unless you have a specific legal reason to de-emphasise one of the consent options. Equal-weight buttons are the safer default for GDPR compliance.</Tip>
+</ParamField>
+
+### Consent modal examples
+
+<Tabs>
+  <Tab title="Box (default)">
+    ```javascript
+    guiOptions: {
+        consentModal: {
+            layout: 'box',
+            position: 'bottom right'
+        }
+    }
+    ```
+  </Tab>
+  <Tab title="Bottom bar">
+    ```javascript
+    guiOptions: {
+        consentModal: {
+            layout: 'bar',
+            position: 'bottom',
+            flipButtons: true,
+            equalWeightButtons: true
+        }
+    }
+    ```
+  </Tab>
+  <Tab title="Centered cloud">
+    ```javascript
+    guiOptions: {
+        consentModal: {
+            layout: 'cloud',
+            position: 'middle center',
+            equalWeightButtons: true
+        }
+    }
+    ```
+  </Tab>
+  <Tab title="Wide box, top left">
+    ```javascript
+    guiOptions: {
+        consentModal: {
+            layout: 'box wide',
+            position: 'top left'
+        }
+    }
+    ```
+  </Tab>
+</Tabs>
+
+---
+
+## preferencesModal
+
+<ParamField body="guiOptions.preferencesModal.layout" type="PreferencesModalLayout" default="'box'">
+  The shape of the preferences panel that opens when the user clicks "Manage preferences".
+
+  | Value | Description |
+  |---|---|
+  | `'box'` | Centered dialog box with a dark backdrop. The default. |
+  | `'bar'` | Slide-in panel anchored to the left or right edge of the viewport. |
+  | `'bar wide'` | Same as `'bar'` but occupies a larger portion of the viewport width. |
+</ParamField>
+
+<ParamField body="guiOptions.preferencesModal.position" type="'left' | 'right'" default="'right'">
+  The side of the viewport the panel slides in from. Only applies when `layout` is `'bar'` or `'bar wide'`.
+
+  This option has no effect when `layout` is `'box'`.
+</ParamField>
+
+<ParamField body="guiOptions.preferencesModal.flipButtons" type="boolean" default="false">
+  Reverses the display order of the action buttons in the preferences modal footer ("Accept all", "Accept necessary", "Save preferences").
+</ParamField>
+
+<ParamField body="guiOptions.preferencesModal.equalWeightButtons" type="boolean" default="true">
+  Renders all footer buttons in the preferences modal with identical visual weight. For the same reasons as in the consent modal, leaving this enabled is the safer GDPR-compliant default.
+</ParamField>
+
+### Preferences modal examples
+
+<Tabs>
+  <Tab title="Box (default)">
+    ```javascript
+    guiOptions: {
+        preferencesModal: {
+            layout: 'box'
+        }
+    }
+    ```
+  </Tab>
+  <Tab title="Right slide-in bar">
+    ```javascript
+    guiOptions: {
+        preferencesModal: {
+            layout: 'bar',
+            position: 'right'
+        }
+    }
+    ```
+  </Tab>
+  <Tab title="Wide left bar, flipped buttons">
+    ```javascript
+    guiOptions: {
+        preferencesModal: {
+            layout: 'bar wide',
+            position: 'left',
+            flipButtons: true,
+            equalWeightButtons: false
+        }
+    }
+    ```
+  </Tab>
+</Tabs>
+
+---
+
+## Complete guiOptions example
+
+```javascript
+CookieConsent.run({
+    guiOptions: {
+        consentModal: {
+            layout: 'cloud inline',
+            position: 'bottom center',
+            flipButtons: false,
+            equalWeightButtons: true
+        },
+        preferencesModal: {
+            layout: 'bar wide',
+            position: 'left',
+            flipButtons: false,
+            equalWeightButtons: true
+        }
+    },
+    categories: { /* ... */ },
+    language: { /* ... */ }
+});
+```

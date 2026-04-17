@@ -1,0 +1,215 @@
+---
+title: "Customize the CookieConsent Banner Layout and Colors"
+description: "Adjust modal layouts, button positions, and full color schemes using guiOptions and CSS custom properties for both light and dark themes."
+---
+
+CookieConsent ships with a flexible theming system built entirely on CSS custom properties and a small set of layout options controlled through `guiOptions`. You can change the modal's shape and position without touching any CSS, and you can restyle every color, border, font, and spacing value by overriding CSS variables in a stylesheet — no build step required.
+
+## Controlling layout with guiOptions
+
+The `guiOptions` configuration key lets you set the layout and button behavior for both the consent modal and the preferences modal independently.
+
+```javascript
+CookieConsent.run({
+    guiOptions: {
+        consentModal: {
+            layout: 'box',
+            position: 'bottom right',
+            flipButtons: false,
+            equalWeightButtons: true
+        },
+        preferencesModal: {
+            layout: 'box',
+            flipButtons: false,
+            equalWeightButtons: true
+        }
+    }
+});
+```
+
+### Consent modal layouts
+
+The `layout` field for `consentModal` accepts the following values:
+
+| Value | Description |
+|-------|-------------|
+| `box` | Compact box (default) |
+| `box wide` | Wider box variant |
+| `box inline` | Box with inline action buttons |
+| `cloud` | Floating cloud shape |
+| `cloud inline` | Cloud with inline action buttons |
+| `bar` | Full-width bar at top or bottom |
+| `bar inline` | Bar with inline action buttons |
+
+### Consent modal positions
+
+The `position` field accepts these values:
+
+| Value | Value | Value |
+|-------|-------|-------|
+| `top` | `middle` | `bottom` |
+| `top left` | `middle left` | `bottom left` |
+| `top center` | `middle center` | `bottom center` |
+| `top right` | `middle right` | `bottom right` |
+
+### Preferences modal layouts
+
+The `layout` field for `preferencesModal` accepts:
+
+| Value | Description |
+|-------|-------------|
+| `box` | Centered box (default) |
+| `bar` | Side panel |
+| `bar wide` | Wider side panel |
+
+When using `bar` or `bar wide`, you can also set `position: 'left'` or `position: 'right'` to control which side of the screen the panel appears on.
+
+### Button options
+
+| Option | Type | Default | Description |
+|--------|------|---------|-------------|
+| `flipButtons` | boolean | `false` | Reverses the order of action buttons |
+| `equalWeightButtons` | boolean | `true` | Applies equal visual weight to accept and reject buttons (recommended for GDPR compliance) |
+
+## Dark mode
+
+CookieConsent includes a dark color scheme that activates when the `cc--darkmode` class is present on the `<html>` element.
+
+```javascript
+// Enable dark mode
+document.documentElement.classList.add('cc--darkmode');
+
+// Disable dark mode
+document.documentElement.classList.remove('cc--darkmode');
+
+// Toggle dark mode
+document.documentElement.classList.toggle('cc--darkmode');
+```
+
+You can tie this to a user preference toggle or the system preference using `prefers-color-scheme`:
+
+```javascript
+if (window.matchMedia('(prefers-color-scheme: dark)').matches) {
+    document.documentElement.classList.add('cc--darkmode');
+}
+```
+
+## CSS custom properties
+
+All visual properties are controlled by CSS variables scoped to `#cc-main`. The plugin ships with both a light and dark set of values; you override only what you need.
+
+### Color variables
+
+These are the variables defined in the default light color scheme:
+
+```css
+#cc-main {
+    --cc-bg: #ffffff;
+    --cc-primary-color: #2c2f31;
+    --cc-secondary-color: #5e6266;
+
+    /* Primary (accept all) button */
+    --cc-btn-primary-bg: #30363c;
+    --cc-btn-primary-color: #ffffff;
+    --cc-btn-primary-border-color: var(--cc-btn-primary-bg);
+    --cc-btn-primary-hover-bg: #000000;
+    --cc-btn-primary-hover-color: #ffffff;
+    --cc-btn-primary-hover-border-color: var(--cc-btn-primary-hover-bg);
+
+    /* Secondary (reject/preferences) button */
+    --cc-btn-secondary-bg: #eaeff2;
+    --cc-btn-secondary-color: var(--cc-primary-color);
+    --cc-btn-secondary-border-color: var(--cc-btn-secondary-bg);
+    --cc-btn-secondary-hover-bg: #d4dae0;
+    --cc-btn-secondary-hover-color: #000000;
+    --cc-btn-secondary-hover-border-color: #d4dae0;
+
+    --cc-separator-border-color: #f0f4f7;
+
+    /* Category toggles */
+    --cc-toggle-on-bg: var(--cc-btn-primary-bg);
+    --cc-toggle-off-bg: #667481;
+    --cc-toggle-on-knob-bg: #ffffff;
+    --cc-toggle-off-knob-bg: var(--cc-toggle-on-knob-bg);
+    --cc-toggle-enabled-icon-color: var(--cc-bg);
+    --cc-toggle-disabled-icon-color: var(--cc-bg);
+    --cc-toggle-readonly-bg: #d5dee2;
+    --cc-toggle-readonly-knob-bg: #fff;
+    --cc-toggle-readonly-knob-icon-color: var(--cc-toggle-readonly-bg);
+
+    /* Category blocks */
+    --cc-cookie-category-block-bg: #f0f4f7;
+    --cc-cookie-category-block-border: #f0f4f7;
+    --cc-cookie-category-block-hover-bg: #e9eff4;
+    --cc-cookie-category-block-hover-border: #e9eff4;
+    --cc-cookie-category-expanded-block-bg: transparent;
+    --cc-cookie-category-expanded-block-hover-bg: #dee4e9;
+
+    /* Overlay and scrollbar */
+    --cc-overlay-bg: rgba(0, 0, 0, 0.65);
+    --cc-webkit-scrollbar-bg: var(--cc-section-category-border);
+    --cc-webkit-scrollbar-hover-bg: var(--cc-btn-primary-hover-bg);
+
+    /* Footer */
+    --cc-footer-bg: var(--cc-btn-secondary-bg);
+    --cc-footer-color: var(--cc-secondary-color);
+    --cc-footer-border-color: #e4eaed;
+}
+```
+
+### Layout and typography variables
+
+```css
+#cc-main {
+    --cc-font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
+        Helvetica, Arial, sans-serif, "Apple Color Emoji", "Segoe UI Emoji",
+        "Segoe UI Symbol";
+    --cc-modal-border-radius: .5rem;
+    --cc-btn-border-radius: .4rem;
+    --cc-modal-transition-duration: .25s;
+    --cc-modal-margin: 1rem;
+    --cc-z-index: 2147483647;
+}
+```
+
+## Overriding CSS variables
+
+<Steps>
+  <Step title="Create a CSS file or add a style block">
+    Add a `<style>` tag in your HTML or create a separate `.css` file that loads after CookieConsent's stylesheet.
+  </Step>
+  <Step title="Override the variables you want to change">
+    Target `#cc-main` and override only the variables you need:
+
+    ```css
+    #cc-main {
+        /** Change font **/
+        --cc-font-family: Roboto;
+
+        /** Change primary button color to black **/
+        --cc-btn-primary-bg: #000000;
+        --cc-btn-primary-border-color: #000000;
+        --cc-btn-primary-hover-bg: #444444;
+        --cc-btn-primary-hover-border-color: #444444;
+
+        /** Match toggles to the primary button color **/
+        --cc-toggle-on-bg: var(--cc-btn-primary-bg);
+
+        /** Round the buttons **/
+        --cc-btn-border-radius: 10px;
+    }
+    ```
+  </Step>
+</Steps>
+
+## Disabling transitions
+
+Set the transition duration to `0` to remove all modal animations:
+
+```css
+#cc-main,
+#cc-main .cm,
+#cc-main .pm {
+    --cc-modal-transition-duration: 0;
+}
+```

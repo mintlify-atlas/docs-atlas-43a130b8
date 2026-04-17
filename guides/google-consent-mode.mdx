@@ -1,0 +1,263 @@
+---
+title: "Integrate CookieConsent with Google Consent Mode v2"
+description: "Configure CookieConsent to update Google Tag Manager's consent state for ad_storage, analytics_storage, and other consent types in real time."
+---
+
+Google Consent Mode v2 is a framework that lets you signal the user's consent choices directly to Google Tag Manager, controlling whether Google tags may store cookies and collect data. When integrated with CookieConsent, your CookieConsent categories map to individual GTM consent types — GTM receives a `denied` default on page load, then gets an `update` call the moment the user makes a choice or returns to a page where consent is already stored.
+
+## Consent types
+
+Google Consent Mode v2 defines the following consent types:
+
+| Consent type | Description |
+|---|---|
+| `ad_storage` | Enables storage (such as cookies) related to advertising |
+| `ad_user_data` | Sets consent for sending user data related to advertising to Google |
+| `ad_personalization` | Sets consent for personalized advertising |
+| `analytics_storage` | Enables storage related to analytics, e.g. visit duration |
+| `functionality_storage` | Enables storage that supports the functionality of the website, e.g. language settings |
+| `personalization_storage` | Enables storage related to personalization, e.g. video recommendations |
+| `security_storage` | Enables storage related to security, e.g. authentication and fraud prevention |
+
+## Setup
+
+<Steps>
+  <Step title="Add the GTM script to your page">
+    Include the Google Tag Manager snippet in the `<head>` of your page **before** your CookieConsent configuration script. GTM must load before you call `gtag()`.
+
+    ```html
+    <!-- Google Tag Manager -->
+    <script>(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':
+    new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],
+    j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
+    'https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);
+    })(window,document,'script','dataLayer','GTM-XXXXXXX');</script>
+    <!-- End Google Tag Manager -->
+    ```
+  </Step>
+
+  <Step title="Set default consent to denied before any other dataLayer push">
+    Before any other GTM or Google tag code runs, call `gtag('consent', 'default', ...)` with all consent types set to `'denied'`. This ensures that no data is collected before the user has made a choice.
+
+    ```javascript
+    window.dataLayer = window.dataLayer || [];
+    function gtag() { dataLayer.push(arguments); }
+
+    gtag('consent', 'default', {
+        ad_storage: 'denied',
+        ad_user_data: 'denied',
+        ad_personalization: 'denied',
+        analytics_storage: 'denied',
+        functionality_storage: 'denied',
+        personalization_storage: 'denied',
+        security_storage: 'denied',
+    });
+    ```
+  </Step>
+
+  <Step title="Define your CookieConsent categories and services">
+    Map each GTM consent type to a CookieConsent service within the appropriate category. This structure drives the toggles visible in the preferences modal.
+
+    ```javascript
+    const CAT_NECESSARY = 'necessary';
+    const CAT_ANALYTICS = 'analytics';
+    const CAT_ADVERTISEMENT = 'advertisement';
+    const CAT_FUNCTIONALITY = 'functionality';
+    const CAT_SECURITY = 'security';
+
+    const SERVICE_AD_STORAGE = 'ad_storage';
+    const SERVICE_AD_USER_DATA = 'ad_user_data';
+    const SERVICE_AD_PERSONALIZATION = 'ad_personalization';
+    const SERVICE_ANALYTICS_STORAGE = 'analytics_storage';
+    const SERVICE_FUNCTIONALITY_STORAGE = 'functionality_storage';
+    const SERVICE_PERSONALIZATION_STORAGE = 'personalization_storage';
+    const SERVICE_SECURITY_STORAGE = 'security_storage';
+    ```
+  </Step>
+
+  <Step title="Create the updateGtagConsent function">
+    Define a function that reads the current consent state from CookieConsent and pushes an update to GTM. This function is called from all three relevant CookieConsent callbacks.
+
+    ```javascript
+    function updateGtagConsent() {
+        gtag('consent', 'update', {
+            [SERVICE_ANALYTICS_STORAGE]:
+                CookieConsent.acceptedService(SERVICE_ANALYTICS_STORAGE, CAT_ANALYTICS)
+                    ? 'granted' : 'denied',
+            [SERVICE_AD_STORAGE]:
+                CookieConsent.acceptedService(SERVICE_AD_STORAGE, CAT_ADVERTISEMENT)
+                    ? 'granted' : 'denied',
+            [SERVICE_AD_USER_DATA]:
+                CookieConsent.acceptedService(SERVICE_AD_USER_DATA, CAT_ADVERTISEMENT)
+                    ? 'granted' : 'denied',
+            [SERVICE_AD_PERSONALIZATION]:
+                CookieConsent.acceptedService(SERVICE_AD_PERSONALIZATION, CAT_ADVERTISEMENT)
+                    ? 'granted' : 'denied',
+            [SERVICE_FUNCTIONALITY_STORAGE]:
+                CookieConsent.acceptedService(SERVICE_FUNCTIONALITY_STORAGE, CAT_FUNCTIONALITY)
+                    ? 'granted' : 'denied',
+            [SERVICE_PERSONALIZATION_STORAGE]:
+                CookieConsent.acceptedService(SERVICE_PERSONALIZATION_STORAGE, CAT_FUNCTIONALITY)
+                    ? 'granted' : 'denied',
+            [SERVICE_SECURITY_STORAGE]:
+                CookieConsent.acceptedService(SERVICE_SECURITY_STORAGE, CAT_SECURITY)
+                    ? 'granted' : 'denied',
+        });
+    }
+    ```
+  </Step>
+
+  <Step title="Run CookieConsent with the full configuration">
+    Call `CookieConsent.run()` with the callbacks, categories, services, and translations. The complete working configuration:
+
+    ```javascript
+    // cookieconsent-config.js
+    import * as CookieConsent from 'https://cdn.jsdelivr.net/gh/orestbida/cookieconsent@3.0.1/dist/cookieconsent.esm.js';
+
+    CookieConsent.run({
+        onFirstConsent: () => { updateGtagConsent(); },
+        onConsent: () => { updateGtagConsent(); },
+        onChange: () => { updateGtagConsent(); },
+
+        categories: {
+            [CAT_NECESSARY]: {
+                enabled: true,
+                readOnly: true,
+            },
+            [CAT_ANALYTICS]: {
+                autoClear: {
+                    cookies: [
+                        { name: /^_ga/ },   // all cookies starting with _ga
+                        { name: '_gid' }
+                    ]
+                },
+                services: {
+                    [SERVICE_ANALYTICS_STORAGE]: {
+                        label: 'Enables storage (such as cookies) related to analytics e.g. visit duration.',
+                    }
+                }
+            },
+            [CAT_ADVERTISEMENT]: {
+                services: {
+                    [SERVICE_AD_STORAGE]: {
+                        label: 'Enables storage (such as cookies) related to advertising.',
+                    },
+                    [SERVICE_AD_USER_DATA]: {
+                        label: 'Sets consent for sending user data related to advertising to Google.',
+                    },
+                    [SERVICE_AD_PERSONALIZATION]: {
+                        label: 'Sets consent for personalized advertising.',
+                    },
+                }
+            },
+            [CAT_FUNCTIONALITY]: {
+                services: {
+                    [SERVICE_FUNCTIONALITY_STORAGE]: {
+                        label: 'Enables storage that supports the functionality of the website or app e.g. language settings.',
+                    },
+                    [SERVICE_PERSONALIZATION_STORAGE]: {
+                        label: 'Enables storage related to personalization e.g. video recommendations.',
+                    },
+                }
+            },
+            [CAT_SECURITY]: {
+                services: {
+                    [SERVICE_SECURITY_STORAGE]: {
+                        label: 'Enables storage related to security such as authentication functionality, fraud prevention, and other user protection.',
+                    },
+                }
+            }
+        },
+
+        language: {
+            default: 'en',
+            translations: {
+                en: {
+                    consentModal: {
+                        title: 'We use cookies',
+                        description: 'This website uses essential cookies to ensure its proper operation and tracking cookies to understand how you interact with it. The latter will be set only after consent.',
+                        acceptAllBtn: 'Accept all',
+                        acceptNecessaryBtn: 'Reject all',
+                        showPreferencesBtn: 'Manage Individual preferences'
+                    },
+                    preferencesModal: {
+                        title: 'Manage cookie preferences',
+                        acceptAllBtn: 'Accept all',
+                        acceptNecessaryBtn: 'Reject all',
+                        savePreferencesBtn: 'Accept current selection',
+                        closeIconLabel: 'Close modal',
+                        sections: [
+                            {
+                                title: 'Cookie usage',
+                                description: 'We use cookies to ensure the basic functionalities of the website and to enhance your online experience.'
+                            },
+                            {
+                                title: 'Strictly necessary cookies',
+                                description: 'These cookies are essential for the proper functioning of the website.',
+                                linkedCategory: CAT_NECESSARY,
+                            },
+                            {
+                                title: 'Analytics',
+                                description: 'Cookies used for analytics help collect data that allows services to understand how users interact with a particular service.',
+                                linkedCategory: CAT_ANALYTICS,
+                                cookieTable: {
+                                    headers: {
+                                        name: 'Name',
+                                        domain: 'Service',
+                                        description: 'Description',
+                                        expiration: 'Expiration'
+                                    },
+                                    body: [
+                                        {
+                                            name: '_ga',
+                                            domain: 'Google Analytics',
+                                            description: 'Cookie set by Google Analytics',
+                                            expiration: 'Expires after 12 days'
+                                        },
+                                        {
+                                            name: '_gid',
+                                            domain: 'Google Analytics',
+                                            description: 'Cookie set by Google Analytics',
+                                            expiration: 'Session'
+                                        }
+                                    ]
+                                }
+                            },
+                            {
+                                title: 'Advertising',
+                                description: 'Google uses cookies for advertising, including serving and rendering ads, personalizing ads, and measuring the effectiveness of ads.',
+                                linkedCategory: CAT_ADVERTISEMENT,
+                            },
+                            {
+                                title: 'Functionality',
+                                description: 'Cookies used for functionality allow users to interact with a service or site to access features that are fundamental to that service.',
+                                linkedCategory: CAT_FUNCTIONALITY,
+                            },
+                            {
+                                title: 'Security',
+                                description: 'Cookies used for security authenticate users, prevent fraud, and protect users as they interact with a service.',
+                                linkedCategory: CAT_SECURITY,
+                            },
+                            {
+                                title: 'More information',
+                                description: 'For any queries in relation to the policy on cookies and your choices, please <a href="https://www.example.com/contacts">contact us</a>.'
+                            }
+                        ]
+                    }
+                }
+            }
+        }
+    });
+    ```
+  </Step>
+</Steps>
+
+<Note>
+The `onFirstConsent`, `onConsent`, and `onChange` callbacks all call `updateGtagConsent()`. This ensures GTM receives an accurate consent update on first interaction, on every return page load where consent is already stored, and whenever the user changes their preferences.
+</Note>
+
+## How the mapping works
+
+Each CookieConsent service name corresponds directly to a GTM consent type string. When `CookieConsent.acceptedService(serviceName, categoryName)` returns `true`, the integration calls `gtag('consent', 'update', { [serviceName]: 'granted' })`. When it returns `false`, it sends `'denied'`.
+
+This per-service granularity means a user can, for example, enable the `analytics` category while only granting `analytics_storage` — leaving other consent types in the `advertisement` category denied — giving them precise control over what they allow.

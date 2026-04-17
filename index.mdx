@@ -1,97 +1,120 @@
 ---
-title: "Introduction"
-description: "Welcome to the new home for your documentation"
+title: "CookieConsent: GDPR Cookie Consent for Any Website"
+description: "Free, open-source vanilla JS plugin for GDPR cookie consent banners, script blocking, and user preference management. No dependencies."
 ---
 
-## Setting up
+CookieConsent is a lightweight, dependency-free JavaScript library that adds a fully customizable GDPR-compliant cookie consent banner to any website or web app. It handles script blocking, user preference storage, multi-language support, and integrates with frameworks like React, Vue, and Angular out of the box.
 
-Get your documentation site up and running in minutes.
-
-<Card
-  title="Start here"
-  icon="rocket"
-  href="/quickstart"
-  horizontal
->
-  Follow our three step quickstart guide.
-</Card>
-
-## Make it yours
-
-Design a docs site that looks great and empowers your users.
-
-<Columns cols={2}>
-  <Card
-    title="Edit locally"
-    icon="pen-to-square"
-    href="/development"
-  >
-    Edit your docs locally and preview them in real time.
+<CardGroup cols={2}>
+  <Card title="Get Started" icon="rocket" href="/getting-started">
+    Install CookieConsent and show your first consent banner in minutes.
   </Card>
-  <Card
-    title="Customize your site"
-    icon="palette"
-    href="/essentials/settings"
-  >
-    Customize the design and colors of your site to match your brand.
+  <Card title="API Reference" icon="code" href="/reference/api-reference">
+    Browse every public method — run, show, hide, acceptCategory, and more.
   </Card>
-    <Card
-    title="Set up navigation"
-    icon="map"
-    href="/essentials/navigation"
-  >
-    Organize your docs to help users find what they need and succeed with your product.
+  <Card title="Configuration" icon="sliders" href="/reference/configuration-reference">
+    Explore all configuration options including categories, language, and cookie settings.
   </Card>
-  <Card
-    title="API documentation"
-    icon="terminal"
-    href="/api-reference/introduction"
-  >
-    Auto-generate API documentation from OpenAPI specifications.
+  <Card title="Managing Scripts" icon="file-code" href="/guides/managing-scripts">
+    Block third-party scripts until the user grants consent with data attributes.
   </Card>
-</Columns>
+</CardGroup>
 
-## Create beautiful pages
+## Why CookieConsent?
 
-Everything you need to create world-class documentation.
+CookieConsent gives you full control over consent collection without relying on paid CMPs or bloated third-party services. It runs entirely in the browser, integrates with any stack, and is highly extensible through callbacks and CSS variables.
 
-<Columns cols={2}>
-  <Card
-    title="Write with MDX"
-    icon="pen-fancy"
-    href="/essentials/markdown"
-  >
-    Use MDX to style your docs pages.
+<CardGroup cols={2}>
+  <Card title="GDPR Opt-in & Opt-out" icon="shield-check" href="/introduction">
+    Supports both opt-in (default) and opt-out consent modes to match your legal requirements.
   </Card>
-  <Card
-    title="Code samples"
-    icon="code"
-    href="/essentials/code"
-  >
-    Add sample code to demonstrate how to use your product.
+  <Card title="Script Tag Management" icon="tags" href="/guides/managing-scripts">
+    Use `data-category` attributes to block any script until consent is granted.
   </Card>
-  <Card
-    title="Images"
-    icon="image"
-    href="/essentials/images"
-  >
-    Display images and other media.
+  <Card title="Multi-language Support" icon="language" href="/guides/language-and-translations">
+    Define translations inline or load them from external JSON files.
   </Card>
-  <Card
-    title="Reusable snippets"
-    icon="recycle"
-    href="/essentials/reusable-snippets"
-  >
-    Write once and reuse across your docs.
+  <Card title="Google Consent Mode" icon="google" href="/guides/google-consent-mode">
+    Integrate with Google Tag Manager's consent mode for ad and analytics compliance.
   </Card>
-</Columns>
+  <Card title="UI Customization" icon="paintbrush" href="/guides/ui-customization">
+    Customize layouts, positions, button styles, and full color schemes via CSS variables.
+  </Card>
+  <Card title="Callbacks & Events" icon="bolt" href="/guides/callbacks-and-events">
+    React to user consent actions with `onConsent`, `onChange`, and modal lifecycle events.
+  </Card>
+</CardGroup>
 
-## Need inspiration?
+## Quick install
 
-<Card
-  title="See complete examples"
-  icon="stars"
-  href="https://mintlify.com/customers"
->
-  Browse our showcase of exceptional documentation sites.
-</Card>
+<Steps>
+  <Step title="Install the package">
+    Install via npm, or load from a CDN for plain HTML projects.
+
+    <CodeGroup>
+    ```bash npm
+    npm install vanilla-cookieconsent
+    ```
+    ```bash pnpm
+    pnpm add vanilla-cookieconsent
+    ```
+    ```bash yarn
+    yarn add vanilla-cookieconsent
+    ```
+    </CodeGroup>
+  </Step>
+  <Step title="Import and configure">
+    Import the stylesheet and call `CookieConsent.run()` with your categories and translations.
+
+    ```javascript
+    import "vanilla-cookieconsent/dist/cookieconsent.css";
+    import * as CookieConsent from "vanilla-cookieconsent";
+
+    CookieConsent.run({
+      categories: {
+        necessary: { enabled: true, readOnly: true },
+        analytics: {}
+      },
+      language: {
+        default: "en",
+        translations: {
+          en: {
+            consentModal: {
+              title: "We use cookies",
+              description: "We use cookies to improve your experience.",
+              acceptAllBtn: "Accept all",
+              acceptNecessaryBtn: "Reject all",
+              showPreferencesBtn: "Manage preferences"
+            },
+            preferencesModal: {
+              title: "Cookie preferences",
+              acceptAllBtn: "Accept all",
+              acceptNecessaryBtn: "Reject all",
+              savePreferencesBtn: "Save preferences",
+              closeIconLabel: "Close",
+              sections: [
+                { linkedCategory: "necessary", title: "Strictly necessary", description: "Required for the site to function." },
+                { linkedCategory: "analytics", title: "Analytics", description: "Help us understand how you use the site." }
+              ]
+            }
+          }
+        }
+      }
+    });
+    ```
+  </Step>
+  <Step title="Block scripts until consent">
+    Add `type="text/plain"` and `data-category` to any script tag you want to gate behind consent.
+
+    ```html
+    <script type="text/plain" data-category="analytics">
+      // This script only runs after the user accepts the "analytics" category
+      console.log("Analytics loaded");
+    </script>
+    ```
+  </Step>
+</Steps>
+
+<Note>
+  CookieConsent v3 is the actively maintained version. It requires a modern browser and does not support IE. See the [introduction](/introduction) for a full comparison with v2.
+</Note>

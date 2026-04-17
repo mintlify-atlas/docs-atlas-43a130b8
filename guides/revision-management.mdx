@@ -1,0 +1,112 @@
+---
+title: "Re-prompt Users When Your Cookie Policy Changes"
+description: "Use CookieConsent's revision system to invalidate stored consent and show the banner again when you update your cookie policy or categories."
+---
+
+When you add new cookie categories, expand the scope of an existing category, or update your privacy policy, users who consented under the old terms should be asked again. CookieConsent's revision system handles this automatically: increment the `revision` number in your config and anyone whose stored consent references an older revision will see the consent modal again on their next visit.
+
+## How revision management works
+
+CookieConsent stores a `revision` field inside the consent cookie alongside the user's category choices. On each page load, the library compares the stored revision against the `revision` value in your current config:
+
+- If they match, consent is still valid and the banner does not appear.
+- If they differ, the stored consent is treated as outdated and the consent modal is shown again.
+
+The default `revision` value is `0`. Revisions only take effect when you specify a non-zero value that differs from what the user has stored.
+
+## Enabling revisions
+
+Add the `revision` field to your `CookieConsent.run()` config with any positive integer:
+
+```javascript
+CookieConsent.run({
+    revision: 1,
+
+    // ... rest of your config
+});
+```
+
+<Warning>
+The new revision number must be different from the revision number stored in the user's cookie. Incrementing by one each time you make policy changes is the simplest approach.
+</Warning>
+
+When a returning user's stored revision is `0` and your config now specifies `revision: 1`, the consent modal will be displayed again on their next page load and their old consent will be replaced once they interact with the banner.
+
+## Showing a revision message
+
+You can display a short notice explaining what changed since the user last gave consent. This requires two steps:
+
+1. Add a `revisionMessage` field inside `consentModal` in your translations.
+2. Include the `{{revisionMessage}}` placeholder somewhere inside `consentModal.description`.
+
+```javascript
+CookieConsent.run({
+    revision: 1,
+
+    language: {
+        default: 'en',
+        translations: {
+            en: {
+                consentModal: {
+                    title: "We use cookies",
+                    description: "This website uses cookies to ensure its proper operation. {{revisionMessage}}",
+                    revisionMessage: "We've updated our cookie policy since your last visit. Please review and accept the new terms.",
+                    acceptAllBtn: "Accept all",
+                    acceptNecessaryBtn: "Reject all",
+                    showPreferencesBtn: "Manage preferences"
+                },
+                preferencesModal: {
+                    title: "Cookie preferences",
+                    acceptAllBtn: "Accept all",
+                    acceptNecessaryBtn: "Reject all",
+                    savePreferencesBtn: "Save preferences",
+                    closeIconLabel: "Close",
+                    sections: []
+                }
+            }
+        }
+    }
+});
+```
+
+The `{{revisionMessage}}` placeholder is replaced with the `revisionMessage` string only when the user's stored revision is outdated. On first visits (where there is no stored revision), the placeholder is also substituted, so write the message in a way that makes sense for both audiences, or omit the placeholder if you only want to show it to returning users.
+
+<Tip>
+Keep revision messages brief and specific. Tell users exactly what changed: "We've added advertising cookies" is more useful than "We've updated our policy."
+</Tip>
+
+## Revision in the cookie object
+
+The current revision is stored in the consent cookie and accessible through the API:
+
+```javascript
+const cookie = CookieConsent.getCookie();
+console.log(cookie.revision); // e.g., 1
+```
+
+You can also retrieve it inside any callback:
+
+```javascript
+CookieConsent.run({
+    revision: 2,
+
+    onFirstConsent: ({ cookie }) => {
+        console.log('User consented to revision:', cookie.revision);
+    },
+
+    onConsent: ({ cookie }) => {
+        console.log('Current revision:', cookie.revision);
+    }
+});
+```
+
+## When to increment the revision
+
+Increment `revision` whenever you make changes that materially affect user privacy choices:
+
+- Adding a new non-necessary cookie category
+- Expanding what an existing category covers
+- Adding new third-party services under an existing category
+- Significant updates to your privacy policy or terms
+
+You do not need to increment `revision` for changes that do not affect cookie usage, such as updating button labels, fixing typos in descriptions, or changing the visual layout.

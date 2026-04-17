@@ -1,0 +1,72 @@
+---
+title: "What is CookieConsent? GDPR Cookie Banner Plugin"
+description: "CookieConsent is a free, open-source vanilla JS plugin for GDPR-compliant cookie consent. Learn when to use it and how it compares to v2."
+---
+
+CookieConsent is a free, open-source JavaScript plugin that lets you manage scripts — and consequently cookies — in a GDPR-compliant way. Written in vanilla JS with no dependencies, it integrates with any web platform or framework including React, Vue, Angular, and plain HTML.
+
+## Is CookieConsent right for you?
+
+Before you integrate CookieConsent, review what it does and does not do.
+
+<Note>
+  CookieConsent requires basic knowledge of JavaScript to configure. It does not ship with default categories or translations — you define both yourself.
+</Note>
+
+**CookieConsent is a good fit if you need to:**
+
+- Display a consent banner and preferences modal
+- Block third-party scripts until consent is granted
+- Store the user's consent choice in a browser cookie
+- Support multiple languages with inline or external translations
+- Integrate with Google Consent Mode
+
+**CookieConsent is NOT a replacement for:**
+
+- A **Consent Management Platform (CMP)** — it does not register with IAB or manage vendor lists
+- **Server-side consent records** — consent is stored in the browser only, not in a database
+- **IAB TCF compliance** — it does not implement the IAB Transparency and Consent Framework
+
+<Warning>
+  Google AdSense, Ad Manager, and AdMob will no longer work with CookieConsent starting from January 2024. See [the related GitHub issue](https://github.com/orestbida/cookieconsent/issues/562) for details.
+</Warning>
+
+## v2 vs v3
+
+CookieConsent v3 is the actively maintained version. Both versions share the same core concept, but v3 introduces a cleaner API and broader capabilities.
+
+<AccordionGroup>
+  <Accordion title="CookieConsent v2">
+    **Pros**
+    - Supports older browsers including IE10
+
+    **Cons**
+    - In maintenance mode — only bug fixes, no new features
+  </Accordion>
+  <Accordion title="CookieConsent v3 (recommended)">
+    **Pros**
+    - Simpler, clearer API and configuration parameters
+    - Wider variety of layouts and button arrangements
+    - More flexible script management options
+    - Supports individually toggleable services per category
+    - Available as both UMD and ESM builds
+
+    **Note**
+    - Supports modern browsers only — no IE support
+  </Accordion>
+</AccordionGroup>
+
+<Note>
+  All new projects should use v3. This documentation covers v3 exclusively.
+</Note>
+
+## Next steps
+
+<CardGroup cols={2}>
+  <Card title="Get started" icon="rocket" href="/getting-started">
+    Install CookieConsent and configure your first consent banner.
+  </Card>
+  <Card title="FAQ" icon="circle-question" href="/help/faq">
+    Find answers to common questions about compliance, configuration, and behavior.
+  </Card>
+</CardGroup>

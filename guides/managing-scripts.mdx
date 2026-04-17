@@ -1,0 +1,173 @@
+---
+title: "Block Scripts and Cookies Until Consent Is Granted"
+description: "Use data-category and data-service HTML attributes to gate script tags behind consent, with opt-in and opt-out execution flow support."
+---
+
+CookieConsent gives you two ways to control when third-party scripts run: declarative HTML attributes on `<script>` tags, and JavaScript callbacks that fire when consent state changes. The attribute-based approach requires no JavaScript at all — you annotate your markup and CookieConsent handles the rest. The callback approach gives you full programmatic control and is the right choice when you need to respond to preference changes dynamically.
+
+## Available script attributes
+
+Each blocked `<script>` tag can carry up to four attributes:
+
+| Attribute | Required | Description |
+|-----------|----------|-------------|
+| `data-category` | Yes | Name of the consent category that gates this script |
+| `data-service` | No | Associates the script with a named service; generates a toggle in the preferences modal |
+| `data-type` | No | Sets a custom `type` attribute once the script is executed (e.g., `"module"`) |
+| `data-src` | No | Use instead of `src` to avoid HTML validation warnings |
+
+## Blocking a script with HTML attributes
+
+<Steps>
+  <Step title="Identify the script you want to gate">
+    Find the `<script>` tag in your HTML that you want to block until the user consents.
+
+    ```html
+    <script src="https://example.com/analytics.js"></script>
+    ```
+  </Step>
+  <Step title="Add type='text/plain' and data-category">
+    Set `type="text/plain"` to prevent the browser from executing the script, then add `data-category` with the name of the relevant consent category.
+
+    ```html
+    <script
+        type="text/plain"
+        data-category="analytics"
+        src="https://example.com/analytics.js">
+    </script>
+    ```
+
+    CookieConsent will change the `type` attribute back to `text/javascript` and execute the script once the user accepts the `analytics` category.
+  </Step>
+  <Step title="Optionally add a service name">
+    Add `data-service` to create a named, individually togglable entry inside the preferences modal.
+
+    ```html
+    <script
+        type="text/plain"
+        data-category="analytics"
+        data-service="Google Analytics"
+        src="https://www.googletagmanager.com/gtag/js?id=G-XXXXXX">
+    </script>
+    ```
+  </Step>
+</Steps>
+
+## Running code when a category is enabled
+
+Inline scripts follow the same pattern. The script body runs once consent for the named category is granted.
+
+```html
+<script
+    type="text/plain"
+    data-category="analytics">
+    // Executed when the "analytics" category is enabled
+    console.log('Analytics enabled');
+</script>
+```
+
+## Running code when a category is disabled
+
+Prefix the category name with `!` to run clean-up code when a category is **disabled** — for example, to clear cookies or remove tracking pixels.
+
+```html
+<script
+    type="text/plain"
+    data-category="!analytics">
+    // Executed when the "analytics" category is disabled
+    console.log('Analytics disabled — clearing cookies');
+</script>
+```
+
+The same `!` prefix works with `data-service`:
+
+```html
+<script
+    type="text/plain"
+    data-category="analytics"
+    data-service="!Google Analytics">
+    // Executed when the "Google Analytics" service is disabled
+</script>
+```
+
+<Note>
+A `<script>` tag can be enabled and disabled at most once per page load. If you need to react to multiple preference changes, use the `onChange` callback or its equivalent event listener instead.
+</Note>
+
+## Setting a custom script type
+
+To load an ES module, use `data-type="module"` — the `type` attribute is replaced with `module` instead of the default `text/javascript` when consent is granted.
+
+```html
+<script
+    type="text/plain"
+    src="my-service-module.js"
+    data-category="analytics"
+    data-service="My service"
+    data-type="module">
+</script>
+```
+
+## Using data-src instead of src
+
+Use `data-src` when your HTML validator rejects a `src` attribute alongside `type="text/plain"`:
+
+```html
+<script
+    type="text/plain"
+    data-src="https://example.com/analytics.js"
+    data-category="analytics">
+</script>
+```
+
+## Callback approach
+
+<Tabs>
+  <Tab title="onConsent">
+    `onConsent` fires on the user's first consent action and on every subsequent page load where valid consent exists. Use it to conditionally initialize services.
+
+    ```javascript
+    CookieConsent.run({
+        onConsent: function({ cookie }) {
+            if (CookieConsent.acceptedCategory('analytics')) {
+                // Analytics category enabled — initialize tracking
+            }
+
+            if (CookieConsent.acceptedService('Google Analytics', 'analytics')) {
+                // Google Analytics specifically enabled
+            }
+        }
+    });
+    ```
+  </Tab>
+  <Tab title="onChange">
+    `onChange` fires when the user modifies their preferences after consent has already been expressed. It receives the list of categories and services whose state changed.
+
+    ```javascript
+    CookieConsent.run({
+        onChange: function({ cookie, changedCategories, changedServices }) {
+            if (changedCategories.includes('analytics')) {
+
+                if (CookieConsent.acceptedCategory('analytics')) {
+                    // Analytics category was just enabled
+                } else {
+                    // Analytics category was just disabled
+                }
+
+                if (changedServices['analytics'].includes('Google Analytics')) {
+                    if (CookieConsent.acceptedService('Google Analytics', 'analytics')) {
+                        // Google Analytics was just enabled
+                    } else {
+                        // Google Analytics was just disabled
+                    }
+                }
+            }
+        }
+    });
+    ```
+  </Tab>
+</Tabs>
+
+<Tip>
+Use the script-tag approach for simple opt-in scripts that only need to load once. Use callbacks when you need to react to consent changes dynamically, such as removing tracking pixels or reinitializing services after a user updates their preferences.
+</Tip>

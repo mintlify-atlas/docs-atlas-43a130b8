@@ -1,0 +1,124 @@
+---
+title: "CookieConsent FAQ: Common Questions Answered"
+description: "Answers to frequently asked questions about CookieConsent — including consent storage, iframe blocking, GDPR compliance, and browser support."
+---
+
+CookieConsent is a lightweight, client-side cookie consent plugin written in plain JavaScript. If you have a question that isn't covered in the main documentation, the answers below address the most common topics raised by users.
+
+<AccordionGroup>
+
+  <Accordion title="Does CookieConsent store consent records?">
+    No. CookieConsent is a client-side only solution and cannot access or store any data on a server. Consent preferences are saved in a browser cookie (`cc_cookie` by default) on the user's own device.
+
+    If your compliance requirements mandate server-side consent logging, you will need to implement your own API and database — or switch to a server-side consent management platform.
+
+    <Note>
+      The cookie stored on the user's device contains the accepted categories, a unique consent ID, and timestamps. You can read this data via the `CookieConsent.getCookie()` API if you want to forward it to your own backend.
+    </Note>
+  </Accordion>
+
+  <Accordion title="How can I block iframes?">
+    Blocking iframes (for example, YouTube embeds or Google Maps) requires the companion plugin [iframemanager](https://github.com/orestbida/iframemanager), which is designed specifically for this task. CookieConsent handles script blocking; iframemanager handles iframe placeholders and consent-gated loading.
+
+    The two plugins are designed to work together and share the same category names from your CookieConsent configuration.
+  </Accordion>
+
+  <Accordion title="What is the difference between v2 and v3?">
+    CookieConsent v3 is a complete rewrite with a new configuration API. The main differences are:
+
+    - **Configuration**: v3 uses a single `CookieConsent.run({})` call with a unified config object. v2 used a different structure with separate `gui_options` and `languages` blocks.
+    - **Script management**: v3 intercepts `<script>` tags using `data-category` and `type="text/plain"` attributes. The v2 approach was similar but the attribute names differed.
+    - **Services**: v3 introduces per-category *services*, allowing granular toggles within a single category (e.g., separating Google Analytics from Hotjar within the "analytics" category).
+    - **TypeScript**: v3 ships with full TypeScript definitions in `types/index.d.ts`.
+    - **Modals**: v3 supports lazy HTML generation and more layout/position options for both the consent modal and the preferences modal.
+
+    v2 and v3 configurations are **not compatible**. Migration requires rewriting the `run()` config object.
+  </Accordion>
+
+  <Accordion title="Does CookieConsent support React, Vue, or Angular?">
+    CookieConsent is a framework-agnostic plain JavaScript library and can be used in any environment. There is no dedicated React, Vue, or Angular wrapper in the official repository, but integration is straightforward:
+
+    - **React**: Call `CookieConsent.run({})` inside a `useEffect` hook (with an empty dependency array) in your root component, after importing the library and its CSS.
+    - **Vue**: Call `CookieConsent.run({})` in the `mounted` lifecycle hook of your root component, or inside an `onMounted` callback in the Composition API.
+    - **Angular**: Call `CookieConsent.run({})` in `ngOnInit` of your root `AppComponent`.
+
+    Community-maintained wrappers for various frameworks may also be available on npm.
+
+    <Tip>
+      Install via npm with `npm install vanilla-cookieconsent` and import both the JS and the CSS from the package.
+    </Tip>
+  </Accordion>
+
+  <Accordion title="How do I programmatically open the preferences modal?">
+    There are two ways to open the preferences modal without user interaction with the consent banner.
+
+    **HTML attribute (declarative):**
+
+    ```html
+    <button type="button" data-cc="show-preferencesModal">
+      Cookie settings
+    </button>
+    ```
+
+    CookieConsent automatically attaches a click listener to any element with `data-cc="show-preferencesModal"`.
+
+    **JavaScript API:**
+
+    ```javascript
+    CookieConsent.showPreferences();
+    ```
+
+    Call this from any event handler or application logic. The modal will be created on first call if it has not been rendered yet (lazy generation is enabled by default).
+  </Accordion>
+
+  <Accordion title="What browsers are supported?">
+    CookieConsent v3 targets all modern evergreen browsers: Chrome, Firefox, Safari, Edge, and Opera. Internet Explorer is not supported.
+
+    The library is written in plain JavaScript with no external runtime dependencies, and uses standard DOM APIs that are available in all modern browsers.
+  </Accordion>
+
+  <Accordion title="Is CookieConsent free?">
+    Yes. CookieConsent is distributed under the **MIT License**, which permits free use in both personal and commercial projects with no attribution requirement beyond retaining the license notice. The source code is available on [GitHub](https://github.com/orestbida/cookieconsent).
+  </Accordion>
+
+  <Accordion title="Can I use CookieConsent with Google Tag Manager?">
+    Yes. The recommended approach is to load CookieConsent via a Custom HTML tag in GTM that fires on all pages, and then use GTM triggers that check consent state before firing analytics or marketing tags.
+
+    You can read the current consent state inside GTM by inspecting the `cc_cookie` cookie or by using the JavaScript API via a Custom JavaScript variable:
+
+    ```javascript
+    function() {
+      return window.CookieConsent
+        ? CookieConsent.acceptedCategory('analytics')
+        : false;
+    }
+    ```
+
+    Use this variable as a condition in your GTM trigger to gate any tag that depends on analytics consent.
+
+    <Warning>
+      Make sure CookieConsent is fully initialised before GTM evaluates your consent variable. Fire the CookieConsent tag at a higher priority than dependent tags.
+    </Warning>
+  </Accordion>
+
+  <Accordion title="How do I reset consent for testing?">
+    Call the `reset` API with `true` to both clear the plugin's internal state and delete the consent cookie:
+
+    ```javascript
+    CookieConsent.reset(true);
+    ```
+
+    After calling `reset(true)`, the consent banner will reappear on the next call to `CookieConsent.run({})` (or on the next page load if `run` is called automatically).
+
+    You can also manually delete the `cc_cookie` cookie from your browser's DevTools (Application → Cookies) and then reload the page.
+
+    <Tip>
+      During development, bind `CookieConsent.reset(true)` to a keyboard shortcut or browser console snippet to speed up testing different consent states.
+    </Tip>
+  </Accordion>
+
+</AccordionGroup>
+
+---
+
+Didn't find what you were looking for? Open a [discussion on GitHub](https://github.com/orestbida/cookieconsent/discussions) — the community and maintainers are active there.

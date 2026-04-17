@@ -1,0 +1,96 @@
+{
+  "projectType": "sdk-library",
+  "projectName": "CookieConsent",
+  "projectDescription": "A lightweight, GDPR-compliant vanilla JavaScript plugin for managing cookie consent banners and controlling script execution based on user preferences.",
+  "theme": "luma",
+  "primaryColor": "#30363c",
+  "lightColor": "#eaeff2",
+  "darkColor": "#2c2f31",
+  "navigation": {
+    "tabs": [
+      {
+        "tab": "Documentation",
+        "groups": [
+          {
+            "group": "Get Started",
+            "pages": [
+              "introduction",
+              "getting-started"
+            ]
+          },
+          {
+            "group": "Guides",
+            "pages": [
+              "guides/managing-scripts",
+              "guides/language-and-translations",
+              "guides/ui-customization",
+              "guides/callbacks-and-events",
+              "guides/revision-management",
+              "guides/google-consent-mode",
+              "guides/iframe-management"
+            ]
+          },
+          {
+            "group": "Help",
+            "pages": [
+              "help/faq",
+              "help/troubleshooting"
+            ]
+          }
+        ]
+      },
+      {
+        "tab": "Reference",
+        "groups": [
+          {
+            "group": "API",
+            "pages": [
+              "reference/api-reference"
+            ]
+          },
+          {
+            "group": "Configuration",
+            "pages": [
+              "reference/configuration-reference",
+              "reference/cookie-options",
+              "reference/gui-options"
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "keyFeatures": [
+    "GDPR-compliant cookie consent banner with opt-in and opt-out modes",
+    "Script tag management via data-category and data-service attributes",
+    "Fully customizable consent and preferences modals with multiple layouts",
+    "Multi-language support with inline and external translation files",
+    "Cookie auto-clear when users opt out of a category",
+    "Google Consent Mode v2 integration support",
+    "Individual service toggles within categories",
+    "Revision management for re-prompting consent on policy changes",
+    "Light and dark theme support with CSS variable customization",
+    "UMD and ESM module variants for flexible integration"
+  ],
+  "publicApiSurface": [
+    "run(config: CookieConsentConfig): Promise<void>",
+    "show(createModal?: boolean): void",
+    "hide(): void",
+    "showPreferences(): void",
+    "hidePreferences(): void",
+    "acceptCategory(categories: string | string[], excludedCategories?: string[]): void",
+    "acceptService(services: string | string[], category: string): void",
+    "acceptedCategory(categoryName: string): boolean",
+    "acceptedService(serviceName: string, categoryName: string): boolean",
+    "validConsent(): boolean",
+    "validCookie(cookieName: string): boolean",
+    "eraseCookies(cookies: string | RegExp | Array, path?: string, domain?: string): void",
+    "loadScript(src: string, attributes?: object): Promise<boolean>",
+    "setCookieData(data: {value: any, mode?: string}): boolean",
+    "getCookie(field?: string): CookieValue | any",
+    "getConfig(field?: string): CookieConsentConfig | any",
+    "getUserPreferences(): UserPreferences",
+    "setLanguage(languageCode: string, forceSet?: boolean): Promise<boolean>",
+    "reset(eraseCookie?: boolean): void"
+  ]
+}

@@ -1,0 +1,307 @@
+---
+title: "Troubleshoot Common CookieConsent Issues"
+description: "Fix CookieConsent issues: banner not showing, scripts not blocked, missing styles, dark mode not applying, and consent not persisting."
+---
+
+Most CookieConsent issues come down to a small set of root causes — a missing `run()` call, an incorrect file path, or a misconfigured script attribute. The sections below describe each symptom, explain what causes it, and show how to fix it.
+
+<AccordionGroup>
+
+  <Accordion title="Banner not showing at all">
+    **Symptom:** The page loads but no consent banner appears.
+
+    **Possible causes and fixes:**
+
+    **1. `CookieConsent.run()` was never called.**
+    The banner is only created when you call `run()` with a valid configuration. Verify that your script is executing and that `run()` is reached without errors.
+
+    ```javascript
+    import * as CookieConsent from 'vanilla-cookieconsent';
+
+    CookieConsent.run({
+      // your config
+    });
+    ```
+
+    **2. Consent was already given.**
+    If the `cc_cookie` cookie already exists and is valid, `autoShow` (which defaults to `true`) will not show the banner because consent has already been recorded.
+
+    To force the banner to reappear, reset the plugin during testing:
+
+    ```javascript
+    CookieConsent.reset(true); // deletes the cookie and resets state
+    ```
+
+    **3. A JavaScript error is preventing execution.**
+    Open your browser's DevTools console (F12) and check for errors. A syntax error or missing dependency earlier in the page can silently prevent CookieConsent from initialising.
+
+    **4. `autoShow` is set to `false`.**
+    If you have explicitly set `autoShow: false` in your config, the consent modal will not show automatically. You must call `CookieConsent.show(true)` manually to display it.
+
+    **5. A bot or crawler was detected.**
+    CookieConsent will skip execution if it detects a bot user agent (`hideFromBots` defaults to `true`). This prevents crawlers from indexing the modal content. This is expected behaviour.
+  </Accordion>
+
+  <Accordion title="Styles not loading (unstyled or broken layout)">
+    **Symptom:** The consent modal appears but has no styling — plain text, no colours, no layout.
+
+    **Cause:** The CSS file is not being loaded, or is being loaded from an incorrect path.
+
+    **Fix — npm install:**
+
+    Import the CSS in your JavaScript entry point or your global stylesheet:
+
+    ```javascript
+    import 'vanilla-cookieconsent/dist/cookieconsent.css';
+    ```
+
+    Or in CSS:
+
+    ```css
+    @import 'vanilla-cookieconsent/dist/cookieconsent.css';
+    ```
+
+    **Fix — CDN:**
+
+    Add the stylesheet link in your `<head>`:
+
+    ```html
+    <link
+      rel="stylesheet"
+      href="https://cdn.jsdelivr.net/gh/orestbida/cookieconsent@3.0.1/dist/cookieconsent.css"
+    />
+    ```
+
+    <Warning>
+      Always pin the CDN URL to a specific version. Using a floating `@latest` reference can cause unexpected style breakage when a new version is released.
+    </Warning>
+
+    Verify the request succeeds in the Network tab of DevTools (status 200). A 404 response means the path or version number is wrong.
+  </Accordion>
+
+  <Accordion title="Scripts still running after rejecting consent">
+    **Symptom:** Third-party scripts (analytics, ads) execute even after the user rejects the relevant category.
+
+    **Cause:** The scripts are not marked up correctly for CookieConsent to intercept them.
+
+    CookieConsent manages scripts by intercepting `<script>` tags that have **both** `type="text/plain"` and `data-category` attributes. A script without these attributes will execute normally regardless of consent state.
+
+    **Fix:** Update your script tags:
+
+    ```html
+    <!-- Before: runs unconditionally -->
+    <script src="https://www.googletagmanager.com/gtag/js?id=G-XXXXXX"></script>
+
+    <!-- After: blocked until 'analytics' category is accepted -->
+    <script
+      type="text/plain"
+      data-category="analytics"
+      src="https://www.googletagmanager.com/gtag/js?id=G-XXXXXX"
+    ></script>
+    ```
+
+    For inline scripts:
+
+    ```html
+    <script type="text/plain" data-category="analytics">
+      // This inline script only runs after analytics consent is accepted
+      window.dataLayer = window.dataLayer || [];
+      function gtag(){dataLayer.push(arguments);}
+      gtag('js', new Date());
+      gtag('config', 'G-XXXXXX');
+    </script>
+    ```
+
+    <Note>
+      The `data-category` value must exactly match a category key defined in your `categories` config object. Check for typos and case mismatches.
+    </Note>
+
+    Also verify that `manageScriptTags` is not set to `false` in your config (it defaults to `true`).
+  </Accordion>
+
+  <Accordion title="Dark mode not working">
+    **Symptom:** The `cc--darkmode` configuration has no effect, or dark mode styles never apply.
+
+    **Cause:** CookieConsent's dark theme is activated by adding the `cc--darkmode` class to the `<html>` element. If this class is absent or is being toggled on the wrong element, dark styles will not apply.
+
+    **Fix:** Add the class to `<html>` when you want dark mode active:
+
+    ```javascript
+    // Enable dark mode
+    document.documentElement.classList.add('cc--darkmode');
+
+    // Disable dark mode
+    document.documentElement.classList.remove('cc--darkmode');
+    ```
+
+    To sync with the user's OS preference:
+
+    ```javascript
+    const prefersDark = window.matchMedia('(prefers-color-scheme: dark)');
+
+    if (prefersDark.matches) {
+      document.documentElement.classList.add('cc--darkmode');
+    }
+
+    prefersDark.addEventListener('change', (e) => {
+      document.documentElement.classList.toggle('cc--darkmode', e.matches);
+    });
+    ```
+
+    <Tip>
+      If your site already manages a dark mode class on `<html>` (e.g., `dark` for Tailwind), you can map it to `cc--darkmode` or override the CookieConsent CSS variables in your own stylesheet.
+    </Tip>
+  </Accordion>
+
+  <Accordion title="Consent not persisting between page loads">
+    **Symptom:** The consent banner reappears on every page load even after the user has accepted.
+
+    **Possible causes and fixes:**
+
+    **1. Cookie domain mismatch.**
+    If your site serves from `www.example.com` but the cookie is being set on `example.com` (or vice versa), the browser may not read the cookie on subsequent loads. Set the domain explicitly in your config:
+
+    ```javascript
+    CookieConsent.run({
+      cookie: {
+        domain: 'example.com' // must match the domain the page is served from
+      }
+      // ...
+    });
+    ```
+
+    **2. Cookie path mismatch.**
+    The default cookie path is `/`. If you override this to a subdirectory, the cookie will only be read on URLs under that path.
+
+    **3. The site is not served over HTTP/HTTPS.**
+    Opening the file directly in a browser (`file:///...`) causes cookie storage to behave unreliably or not at all. You must use a local web server (e.g., `npx serve`, VS Code Live Server, or similar).
+
+    **4. Cookie is being cleared by browser settings.**
+    Some browsers in private/incognito mode, or with strict privacy settings, may block or clear cookies immediately. Test in a normal browser window.
+
+    **5. Revision mismatch.**
+    If you have enabled revision management and incremented the `revision` number, existing consent cookies are intentionally treated as invalid and the banner will reappear. This is the expected behaviour when using revisions to re-ask for consent after a policy change.
+  </Accordion>
+
+  <Accordion title="Language / translations not loading">
+    **Symptom:** The modal shows no text, shows raw translation keys, or uses the wrong language.
+
+    **Possible causes and fixes:**
+
+    **1. Translation object missing or misspelled.**
+    Ensure your `language.translations` object contains a key that matches the value of `language.default`:
+
+    ```javascript
+    CookieConsent.run({
+      language: {
+        default: 'en',
+        translations: {
+          en: {          // key must match `default`
+            consentModal: { /* ... */ },
+            preferencesModal: { /* ... */ }
+          }
+        }
+      }
+    });
+    ```
+
+    **2. External translation file not found.**
+    If you pass a URL string as the translation value, CookieConsent will fetch it. Check the Network tab to confirm the request succeeds and returns valid JSON.
+
+    ```javascript
+    translations: {
+      en: '/translations/en.json'  // must be a valid, accessible URL
+    }
+    ```
+
+    **3. `autoDetect` pointing to a language that isn't defined.**
+    If `language.autoDetect` is set to `'browser'` or `'document'` and the detected language code has no matching translation, CookieConsent will fall back to `language.default`. If the default is also missing, nothing will render. Always define at least the `default` language.
+
+    ```javascript
+    language: {
+      default: 'en',
+      autoDetect: 'browser',
+      translations: {
+        en: { /* ... */ },
+        fr: { /* ... */ }
+      }
+    }
+    ```
+  </Accordion>
+
+  <Accordion title="Preferences modal not opening">
+    **Symptom:** Clicking a "Cookie settings" button does nothing, or the preferences modal does not appear.
+
+    **Cause:** The button element is missing the `data-cc="show-preferencesModal"` attribute, or the JavaScript API call is not reaching the plugin.
+
+    **Fix — HTML attribute:**
+
+    ```html
+    <button type="button" data-cc="show-preferencesModal">
+      Cookie settings
+    </button>
+    ```
+
+    CookieConsent adds a delegated click listener for this attribute automatically after `run()` is called. Make sure the button is present in the DOM at the time `run()` executes, or that the event listener has had time to be attached.
+
+    **Fix — JavaScript API:**
+
+    ```javascript
+    document.getElementById('cookie-settings-btn').addEventListener('click', () => {
+      CookieConsent.showPreferences();
+    });
+    ```
+
+    <Note>
+      The preferences modal requires at least one section with a `linkedCategory` to display toggles. If the `preferencesModal.sections` array is empty or missing, the modal may appear blank.
+    </Note>
+
+    If neither approach works, check the DevTools console for errors that may indicate that `CookieConsent.run()` failed to complete.
+  </Accordion>
+
+  <Accordion title="Some cookies are not deleted after opting out">
+    **Symptom:** After the user rejects a category, the associated cookies remain in the browser.
+
+    **Possible causes and fixes:**
+
+    **1. `autoClear` is not configured.**
+    CookieConsent only deletes cookies automatically if you declare them in the `autoClear` option for the relevant category:
+
+    ```javascript
+    categories: {
+      analytics: {
+        autoClear: {
+          cookies: [
+            { name: '_ga' },
+            { name: /^_ga_/ }  // regex to match all _ga_XXXXXX cookies
+          ]
+        }
+      }
+    }
+    ```
+
+    **2. Cookie domain or path mismatch.**
+    If a cookie was set on a different domain or path than the current page, CookieConsent cannot delete it. Specify the exact domain and path in the cookie declaration:
+
+    ```javascript
+    cookies: [
+      {
+        name: '_ga',
+        domain: 'example.com',
+        path: '/'
+      }
+    ]
+    ```
+
+    **3. Third-party service recreates the cookie.**
+    Some services (such as Google Analytics 4) may recreate their cookies after deletion if their tracking script is still running. You must disable the service using its own API (e.g., setting `window['ga-disable-G-XXXXXX'] = true`) in addition to deleting the cookie.
+
+    **4. Cookie on a subdomain.**
+    If you are on a subdomain (`sub.example.com`) but the cookie was set on the main domain (`example.com`), the plugin cannot automatically detect or delete it. You must declare the root domain explicitly in the `domain` field of the cookie item.
+  </Accordion>
+
+</AccordionGroup>
+
+---
+
+If your issue is not listed here, check the [GitHub Issues](https://github.com/orestbida/cookieconsent/issues) for known bugs, or open a [GitHub Discussion](https://github.com/orestbida/cookieconsent/discussions) to get help from the community.
